@@ -55,3 +55,7 @@ Every commit bumps `version` in `backend/pyproject.toml` (kept in lockstep with
 `[vX.Y.Z] type: subject`. Every push to `develop` is tagged and released automatically
 (see `.github/workflows/auto-release.yml`) — GitHub's auto-generated release notes are
 the changelog.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party material stays under its own terms, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
