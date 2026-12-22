@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseBundle, type Connectome } from "../src/sim/bundle.ts";
+import { BookMemory } from "../src/sim/memory.ts";
 import { LifNetwork } from "../src/sim/network.ts";
 import { RollingAverage } from "../src/sim/rollingAverage.ts";
 import { ReadingSession } from "../src/sim/session.ts";
@@ -145,4 +146,18 @@ test("the fly gets bored once engagement stays below the threshold", () => {
   const session = new ReadingSession({ connectome, tokens: tokenizeText("a b c"), lexicon: LEXICON, noiseHalfWidth: 0 });
   const bored = Array.from({ length: 21 }, () => session.tick().wantsNewBook);
   assert.equal(bored.indexOf(true), 20);
+});
+
+test("reading resumes where it stopped, and forgetting keeps the place", () => {
+  const session = sessionOver("good bad good");
+  for (let tick = 0; tick < 11; tick++) session.tick();
+  const memory = new BookMemory(session.memoryData);
+  const resumed = new ReadingSession({ connectome: tinyConnectome(), tokens: tokenizeText("good bad good"), lexicon: LEXICON, memory });
+  assert.equal(resumed.tick().currentWord, "bad");
+  resumed.forget();
+  const tick = resumed.tick();
+  assert.equal(tick.currentWord, "bad");
+  assert.equal(tick.memory.knownWords, 0);
+  resumed.restart();
+  assert.equal(resumed.tick().currentWord, "good");
 });

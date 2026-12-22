@@ -27,12 +27,26 @@ export function parseLexicon(lexiconText: string): Map<string, number> {
 }
 
 /** 32-bit FNV-1a. */
-function hashString(text: string): number {
+export function hashString(text: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index++) {
     hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
   }
   return hash >>> 0;
+}
+
+const NEGATIONS = new Set(["not", "no", "never", "nor", "neither", "cannot", "without"]);
+const NEGATION_REACH = 3;
+/** VADER's factor for a negated sentiment word. */
+const NEGATION_FACTOR = -0.74;
+
+/** The lexicon valence of tokens[index], turned around when a negation precedes it. */
+export function valenceAt(tokens: string[], index: number, lexicon: Map<string, number>): number {
+  const valence = lexicon.get(tokens[index]) ?? 0;
+  if (valence === 0) return 0;
+  const before = tokens.slice(Math.max(0, index - NEGATION_REACH), index);
+  const isNegated = before.some((token) => NEGATIONS.has(token) || /n['’]t$/.test(token));
+  return isNegated ? valence * NEGATION_FACTOR : valence;
 }
 
 /** Fills noise with values in [-1, 1), the same for the same token and seed (mulberry32).

@@ -1,6 +1,12 @@
 .hud-panel {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
   height: 100%;
+}
+
+@media (max-width: 1199px) {
+  .hud-panel {
+    grid-template-columns: 200px repeat(3, minmax(0, 1fr));
+  }
 }

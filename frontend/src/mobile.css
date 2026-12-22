@@ -86,7 +86,7 @@
 }
 
 .app--compact[data-view="feelings"] .hud-panel {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .app--compact[data-view="feelings"] .emotion-list {
@@ -149,7 +149,7 @@
   }
 
   .app--compact[data-view="feelings"] .hud-panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
   }
 
@@ -219,10 +219,6 @@
   .hud-panel {
     grid-template-columns: 272px minmax(0, 1fr);
     grid-template-rows: auto 160px;
-  }
-
-  .hud-panel > :last-child {
-    grid-column: 1 / -1;
   }
 }
 
