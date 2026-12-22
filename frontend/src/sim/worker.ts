@@ -3,6 +3,8 @@ import { downloadBundle, parseBundle } from "./bundle.ts";
 import type { AutoplayMode, WorkerRequest, WorkerResponse } from "./protocol.ts";
 import { ReadingSession } from "./session.ts";
 import { parseLexicon, tokenizeText } from "./text.ts";
+// Herman Melville, public domain: the book the fly reads until another one is loaded.
+import bookText from "./moby-dick.txt?raw";
 import lexiconText from "./vader_lexicon.txt?raw";
 
 let session: ReadingSession | null = null;
@@ -37,7 +39,7 @@ async function start(bundleUrl: string): Promise<void> {
   const connectome = parseBundle(buffer);
   session = new ReadingSession({
     connectome,
-    tokens: tokenizeText(connectome.config.testText),
+    tokens: tokenizeText(bookText),
     lexicon: parseLexicon(lexiconText),
   });
   pendingRequests.splice(0).forEach(handle);
