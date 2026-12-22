@@ -172,9 +172,11 @@ select {
     transform var(--transition-fast);
 }
 
-.button:hover:not(:disabled) {
-  background: var(--surface-4);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    background: var(--surface-4);
+    border-color: var(--border-strong);
+  }
 }
 
 .button:active:not(:disabled) {
@@ -200,9 +202,11 @@ select {
   color: var(--accent);
 }
 
-.button--primary:hover:not(:disabled) {
-  background: var(--accent-soft-hover);
-  border-color: var(--accent);
+@media (hover: hover) {
+  .button--primary:hover:not(:disabled) {
+    background: var(--accent-soft-hover);
+    border-color: var(--accent);
+  }
 }
 
 .button--primary:active:not(:disabled) {
@@ -227,9 +231,11 @@ select {
     color var(--transition-fast);
 }
 
-.icon-button:hover:not(:disabled) {
-  background: var(--surface-3);
-  color: var(--text-primary);
+@media (hover: hover) {
+  .icon-button:hover:not(:disabled) {
+    background: var(--surface-3);
+    color: var(--text-primary);
+  }
 }
 
 .icon-button:active:not(:disabled) {

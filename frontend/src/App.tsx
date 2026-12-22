@@ -12,7 +12,14 @@ import { useSimulation, type DownloadProgress } from "./hooks/useSimulation";
 import { useBookHistory } from "./hooks/useBookHistory";
 import { useKeyDown } from "./hooks/useKeyDown";
 import { arousalOf } from "./utils/emotions";
+import { ViewTabs, type View } from "./components/ViewTabs";
+import { PauseIcon, PlayIcon } from "./components/icons";
+import { useMediaQuery } from "./hooks/useMediaQuery";
 import "./App.css";
+import "./mobile.css";
+
+// Phones, upright or sideways: they get one view at a time (see mobile.css).
+const COMPACT_QUERY = "(max-width: 599px), (max-height: 480px) and (pointer: coarse)";
 
 /** Header status: loading until the first tick, disconnected once the simulation failed. */
 function connectionStatusOf(hasFailed: boolean, isPaused: boolean, hasReceivedTick: boolean): ConnectionStatus {
@@ -45,6 +52,9 @@ function isFromControl(event: KeyboardEvent): boolean {
 function App() {
   const { tick, progress, errorMessage, sendControlMessage } = useSimulation();
   const hasFailed = errorMessage !== "";
+  const isCompact = useMediaQuery(COMPACT_QUERY);
+  const isTouch = useMediaQuery("(pointer: coarse)");
+  const [view, setView] = useState<View>("reader");
   const [isPaused, setIsPaused] = useState(false);
   const { finishedBookHistory, dismissFinishedBookHistory } = useBookHistory(tick);
   // The 3D stages stop animating the reading and the firing while paused or not running.
@@ -66,17 +76,23 @@ function App() {
   });
 
   return (
-    <div className={isShowingStaleTick ? "app app--stale" : "app"}>
+    <div
+      className={["app", isCompact && "app--compact", !tick && "app--loading", isShowingStaleTick && "app--stale"]
+        .filter(Boolean)
+        .join(" ")}
+      data-view={view}
+    >
       <AppHeader connectionStatus={connectionStatusOf(hasFailed, isPaused, tick !== null)} />
 
       <main className="stage">
         <section className="stage-panel stage-panel--reader" aria-label="Reader">
-          <StageCaption title="Reader" subtitle="Drosophila melanogaster" hint="Drag to rotate · Scroll to zoom" />
+          <StageCaption title="Reader" subtitle="Drosophila melanogaster" hint={isTouch ? "Drag to rotate · Pinch to zoom" : "Drag to rotate · Scroll to zoom"} />
           <div className="stage-canvas">
             <FlyBookScene
               wordsRead={tick?.wordsRead ?? 0}
               isPaused={isSimulationFrozen}
               arousal={tick ? arousalOf(tick.regionActivity) : 0}
+              isShown={!isCompact || view === "reader"}
             />
           </div>
           {tick?.wantsNewBook && (
@@ -96,10 +112,14 @@ function App() {
           <StageCaption
             title="Brain"
             subtitle="Real FlyWire connectome · ≈ 139,000 neurons"
-            hint="Click a region for details · Drag to rotate"
+            hint={isTouch ? "Tap a region for details · Drag to rotate" : "Click a region for details · Drag to rotate"}
           />
           <div className="stage-canvas">
-            <BrainScene activity={tick?.neuropilActivity} isPaused={isSimulationFrozen} />
+            <BrainScene
+              activity={tick?.neuropilActivity}
+              isPaused={isSimulationFrozen}
+              isShown={!isCompact || view === "brain"}
+            />
           </div>
           <div className="stage-footer">{tick && <NeuralActivityChart tick={tick} isPaused={isPaused} />}</div>
         </section>
@@ -122,6 +142,24 @@ function App() {
       <p className="credits">
         FlyWire connectome data (CC BY-NC 4.0) · “shy fly” by Maf'j Alvarez (CC BY 3.0) · non-commercial demo
       </p>
+
+      {isCompact && (
+        <>
+          {tick && (
+            <div className="mobile-player">
+              <ReadingStatus tick={tick} />
+              <button
+                className="button button--primary mobile-player-toggle"
+                onClick={togglePaused}
+                aria-label={isPaused ? "Resume" : "Pause"}
+              >
+                {isPaused ? <PlayIcon /> : <PauseIcon />}
+              </button>
+            </div>
+          )}
+          <ViewTabs view={view} onSelect={setView} />
+        </>
+      )}
 
       {finishedBookHistory && (
         <BookOverviewPanel history={finishedBookHistory} onDismiss={dismissFinishedBookHistory} />

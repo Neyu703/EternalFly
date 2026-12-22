@@ -170,35 +170,3 @@
   opacity: 0.6;
   text-align: center;
 }
-
-/* Phones and portrait tablets (the browser version): the page scrolls and stacks. */
-@media (max-width: 839px) {
-  html,
-  body,
-  #root {
-    height: auto;
-    overflow: visible;
-  }
-
-  .app {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    min-height: 100vh;
-  }
-
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    row-gap: 1px;
-  }
-
-  .stage-panel {
-    grid-row: auto;
-    grid-template-rows: 55vh auto;
-  }
-
-  .stage-hint {
-    display: none;
-  }
-}

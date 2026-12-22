@@ -2,6 +2,7 @@
   width: min(760px, calc(100vw - 2 * var(--space-5)));
   max-width: none;
   max-height: calc(100vh - 2 * var(--space-5));
+  max-height: calc(100dvh - 2 * var(--space-5));
   padding: 0;
   overflow: hidden;
   background: var(--surface-2);
@@ -26,6 +27,7 @@
   flex-direction: column;
   gap: var(--space-5);
   max-height: calc(100vh - 2 * var(--space-5));
+  max-height: calc(100dvh - 2 * var(--space-5));
   padding: var(--space-5);
   overflow-y: auto;
 }
@@ -113,5 +115,19 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .modal-content {
+    padding: var(--space-4);
+  }
+
+  .book-overview-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary-stat:last-child {
+    grid-column: 1 / -1;
   }
 }

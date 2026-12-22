@@ -4,14 +4,3 @@
   gap: var(--space-3);
   height: 100%;
 }
-
-@media (max-width: 839px) {
-  .hud-panel {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The live log only takes the height it is given, so stacked it needs its own. */
-  .hud-panel > :last-child {
-    height: 220px;
-  }
-}
