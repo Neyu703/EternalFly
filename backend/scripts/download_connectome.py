@@ -13,6 +13,8 @@ from scripts.data_paths import DATA_DIR, RAW_DATA_PATHS
 
 # The public Zenodo record holding the FlyWire files, one download URL per file name.
 ZENODO_FILE_URL = "https://zenodo.org/api/records/10676866/files/{file_name}/content"
+# Zenodo answers the default "python-requests" User-Agent with 403 from CI runners.
+REQUEST_HEADERS = {"User-Agent": "eternalfly-data-download/1.0"}
 
 
 def download_file(url: str, destination_path: Path) -> None:
@@ -21,7 +23,7 @@ def download_file(url: str, destination_path: Path) -> None:
         print(f"skip (already present): {destination_path.name}")
         return
 
-    response = requests.get(url, stream=True, timeout=60)
+    response = requests.get(url, headers=REQUEST_HEADERS, stream=True, timeout=60)
     response.raise_for_status()
     total_bytes = int(response.headers.get("content-length", 0))
 
