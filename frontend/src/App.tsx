@@ -4,22 +4,29 @@ import { FlyBookScene } from "./components/FlyBookScene";
 import { BrainScene } from "./components/BrainScene";
 import { ReadingStatus } from "./components/ReadingStatus";
 import { NeuralActivityChart } from "./components/NeuralActivityChart";
-import { CalibreBookList } from "./components/CalibreBookList";
+import { LibraryBookList } from "./components/LibraryBookList";
 import { HudPanel } from "./components/HudPanel";
 import { Swatch } from "./components/Swatch";
 import { BookOverviewPanel } from "./components/BookOverviewPanel";
-import { useWebSocketTickData } from "./hooks/useWebSocketTickData";
+import { useSimulation, type DownloadProgress } from "./hooks/useSimulation";
 import { useBookHistory } from "./hooks/useBookHistory";
 import { useKeyDown } from "./hooks/useKeyDown";
-import { BACKEND_HOST, BACKEND_WS_URL } from "./backendUrl";
 import { arousalOf } from "./utils/emotions";
 import "./App.css";
 
-/** Header status for the simulation link: open sockets are live or paused, a closed one
- * is still connecting until the first tick ever arrived, and disconnected afterwards. */
-function connectionStatusOf(isConnected: boolean, isPaused: boolean, hasReceivedTick: boolean): ConnectionStatus {
-  if (!isConnected) return hasReceivedTick ? "disconnected" : "connecting";
+/** Header status: loading until the first tick, disconnected once the simulation failed. */
+function connectionStatusOf(hasFailed: boolean, isPaused: boolean, hasReceivedTick: boolean): ConnectionStatus {
+  if (hasFailed) return "disconnected";
+  if (!hasReceivedTick) return "connecting";
   return isPaused ? "paused" : "live";
+}
+
+/** How much of the connectome has arrived, as shown while loading it. */
+function downloadHint(progress: DownloadProgress | null): string {
+  if (!progress) return "Starting…";
+  const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(0)} MB`;
+  const total = progress.totalBytes > 0 ? ` of ${megabytes(progress.totalBytes)}` : "";
+  return `Downloading the fly's connectome: ${megabytes(progress.loadedBytes)}${total}`;
 }
 
 /** Whether a key press belongs to a focused control rather than to the page: Space on a
@@ -36,13 +43,14 @@ function isFromControl(event: KeyboardEvent): boolean {
  * (rather than PlaybackControls) so both the play/pause button and the brain stage's
  * sparklines - which freeze while paused - agree on it. */
 function App() {
-  const { tick, isConnected, sendControlMessage } = useWebSocketTickData(BACKEND_WS_URL);
+  const { tick, progress, errorMessage, sendControlMessage } = useSimulation();
+  const hasFailed = errorMessage !== "";
   const [isPaused, setIsPaused] = useState(false);
   const { finishedBookHistory, dismissFinishedBookHistory } = useBookHistory(tick);
-  // The 3D stages stop animating the reading and the firing while paused or offline.
-  const isSimulationFrozen = isPaused || !isConnected;
-  // After a dropped connection the last tick stays on screen; it's dimmed as out of date.
-  const isShowingStaleTick = !isConnected && tick !== null;
+  // The 3D stages stop animating the reading and the firing while paused or not running.
+  const isSimulationFrozen = isPaused || hasFailed || !tick;
+  // After a crash the last tick stays on screen; it's dimmed as out of date.
+  const isShowingStaleTick = hasFailed && tick !== null;
 
   function togglePaused() {
     const nextIsPaused = !isPaused;
@@ -59,7 +67,7 @@ function App() {
 
   return (
     <div className={isShowingStaleTick ? "app app--stale" : "app"}>
-      <AppHeader connectionStatus={connectionStatusOf(isConnected, isPaused, tick !== null)} />
+      <AppHeader connectionStatus={connectionStatusOf(hasFailed, isPaused, tick !== null)} />
 
       <main className="stage">
         <section className="stage-panel stage-panel--reader" aria-label="Reader">
@@ -78,7 +86,7 @@ function App() {
                 Ugh, boring — another book?
               </p>
               <p className="bored-notice-text">The fly is losing interest. Load a new book at the top right.</p>
-              <CalibreBookList />
+              <LibraryBookList />
             </aside>
           )}
           <div className="stage-footer">{tick && <ReadingStatus tick={tick} />}</div>
@@ -102,14 +110,18 @@ function App() {
           <HudPanel tick={tick} isPaused={isPaused} onTogglePaused={togglePaused} sendControlMessage={sendControlMessage} />
         ) : (
           <div className="hud-connecting" role="status">
-            <span className="spinner" aria-hidden="true" />
+            {!hasFailed && <span className="spinner" aria-hidden="true" />}
             <div>
-              <p className="hud-connecting-title">Connecting to the simulation…</p>
-              <p className="hud-connecting-hint">The backend has to be running at {BACKEND_HOST} (make backend).</p>
+              <p className="hud-connecting-title">{hasFailed ? "Couldn't start the simulation" : "Loading the simulation…"}</p>
+              <p className="hud-connecting-hint">{hasFailed ? errorMessage : downloadHint(progress)}</p>
             </div>
           </div>
         )}
       </section>
+
+      <p className="credits">
+        FlyWire connectome data (CC BY-NC 4.0) · “shy fly” by Maf'j Alvarez (CC BY 3.0) · non-commercial demo
+      </p>
 
       {finishedBookHistory && (
         <BookOverviewPanel history={finishedBookHistory} onDismiss={dismissFinishedBookHistory} />

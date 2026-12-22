@@ -6,10 +6,10 @@ import "./AppHeader.css";
 export type ConnectionStatus = "connecting" | "live" | "paused" | "disconnected";
 
 const STATUS_LABELS: Record<ConnectionStatus, string> = {
-    connecting: "Connecting…",
+    connecting: "Loading…",
     live: "Live",
     paused: "Paused",
-    disconnected: "Disconnected – reconnecting…",
+    disconnected: "Stopped",
 };
 
 /** Top bar: brand, the simulation's connection status (dot + label, never color alone),

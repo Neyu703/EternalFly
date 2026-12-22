@@ -4,7 +4,7 @@ The MIT license in [LICENSE](LICENSE) covers this repository's own code. The ite
 
 ## VADER lexicon
 
-`backend/eternalfly/vader_lexicon.txt` is the lexicon data file from [vaderSentiment](https://github.com/cjhutto/vaderSentiment) 3.3.2 (C.J. Hutto and E. Gilbert), MIT license:
+`frontend/src/sim/vader_lexicon.txt` is the lexicon data file from [vaderSentiment](https://github.com/cjhutto/vaderSentiment) 3.3.2 (C.J. Hutto and E. Gilbert), MIT license:
 
 ```text
 The MIT License (MIT)
@@ -36,7 +36,7 @@ The files in `frontend/public/models` are not covered by the MIT license. Source
 
 ## FlyWire data
 
-The FlyWire connectome data is downloaded by the user and is not included in this repository. Its own terms apply.
+The FlyWire connectome data is not included in this repository. The published app (browser version and desktop installer) ships data derived from it, which stays under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only, with attribution to [FlyWire](https://flywire.ai/).
 
 ## Application icons
 

@@ -21,7 +21,7 @@ const LIVE_METRICS: { metric: MetricDefinition; valueOf: (tick: TickData) => num
  * firing rate as three tiles, each with its own rolling sparkline over the last
  * HISTORY_LENGTH ticks (~4s at the default tick rate). Dopamine and arousal plot against
  * their real fixed 0-10 / 0-100% domain (they're already calibrated to it, see
- * emotion_decoder.py), while firing rate auto-scales to its own observed peak since it
+ * sim/readout.ts), while firing rate auto-scales to its own observed peak since it
  * isn't ceiling-normalized. While isPaused, the backend keeps resending the same frozen
  * tick - history stops accepting new points so the sparklines hold their last real trend
  * instead of flattening out into a repeated-value line. */
