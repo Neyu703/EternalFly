@@ -11,7 +11,7 @@ tick without measurably slowing down the reading loop.
 import functools
 import pathlib
 
-LEXICON_PATH = pathlib.Path(__file__).parent / "vader_lexicon.txt"
+LEXICON_PATH = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "sim" / "vader_lexicon.txt"
 LEXICON_SCORE_MAGNITUDE = 4.0  # VADER's raw per-word mean scores range roughly -4..+4
 
 
