@@ -16,6 +16,20 @@ valence/arousal and per-neuropil brain activity, streamed live to a 3D dashboard
 - **`backend/`** — Python. Builds the simulation data from the public FlyWire files and
   exports it as `frontend/public/data/connectome.bin` (gitignored).
 
+## Memory
+
+The connectome's synapses are fixed. Learning happens next to it (`frontend/src/sim/memory.ts`),
+loosely modelled on the fly's mushroom body:
+
+- **Associations:** a word with a feeling (from the VADER lexicon) rubs off on the words read
+  just before it. Words without a meaning of their own then drive reward or aversion by what
+  they have come to mean in this book.
+- **Short term:** the last words and a slowly fading scene mood.
+- **Chapters:** a sparse fingerprint per chapter, to notice one that reads like an earlier one.
+
+It is kept per book in IndexedDB together with the reading position. It yields associations,
+not an understanding of the plot.
+
 ## Setup
 
 Requirements: Python 3.13 (only to build the data), Node.js 24, Rust for the desktop app.

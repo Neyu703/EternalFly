@@ -8,7 +8,8 @@ export type AutoplayMode = "off" | "restart" | "shuffle";
 export type ControlMessage =
   | { type: "set_paused"; paused: boolean }
   | { type: "set_words_per_minute"; value: number }
-  | { type: "set_autoplay_mode"; mode: AutoplayMode };
+  | { type: "set_autoplay_mode"; mode: AutoplayMode }
+  | { type: "forget_memory" };
 
 export type WorkerRequest =
   | { type: "init"; bundleUrl: string }
