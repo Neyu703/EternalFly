@@ -1,4 +1,4 @@
-/** Port of the backend's reading_session.py: the fly reading a book, one tick at a time. */
+/** The fly reading a book, one simulation tick at a time. */
 import type { TickData } from "../types.ts";
 import type { Connectome } from "./bundle.ts";
 import { LifNetwork } from "./network.ts";

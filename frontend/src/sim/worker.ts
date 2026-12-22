@@ -1,4 +1,4 @@
-/** Runs the reading session off the main thread, like the backend's server.py does. */
+/** Runs the reading session off the main thread. */
 import { downloadBundle, parseBundle } from "./bundle.ts";
 import type { AutoplayMode, WorkerRequest, WorkerResponse } from "./protocol.ts";
 import { ReadingSession } from "./session.ts";

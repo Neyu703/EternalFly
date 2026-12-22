@@ -1,4 +1,4 @@
-/** Port of the backend's story_start.py: where a book's story begins, past the front matter. */
+/** Finds where a book's story begins, past the front matter. */
 
 export type TocEntry = { title: string; href: string; hasChildren: boolean };
 export type SpineDocument = { name: string; heading: string; text: string };

@@ -1,4 +1,5 @@
-/** Port of the backend's activity_readout.py and emotion_decoder.py. */
+/** Reads the fly's emotions, dopamine rating, firing rates and engagement out of each tick's
+ * spikes. */
 import type { TickData } from "../types.ts";
 import type { Connectome } from "./bundle.ts";
 import type { PoolCalibration } from "./config.ts";

@@ -1,5 +1,4 @@
-/** Ports of the backend's tokenizer, sentiment lookup and per-word noise
- * (eternalfly/text_encoder.py and sentiment_lexicon.py). */
+/** Tokenizer, word sentiment (VADER lexicon) and per-word noise. */
 
 /** Python's string.punctuation. */
 const PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
@@ -37,8 +36,7 @@ function hashString(text: string): number {
 }
 
 /** Fills noise with values in [-1, 1), the same for the same token and seed (mulberry32).
- * The backend draws them with numpy's generator, so single values differ from it; only the
- * distribution matters, as the noise carries no sentiment. */
+ * Only the distribution matters, as the noise carries no sentiment. */
 export function fillTokenNoise(noise: Float32Array, token: string, seed: number): void {
   let state = hashString(`${token}:${seed}`);
   for (let index = 0; index < noise.length; index++) {

@@ -18,7 +18,7 @@ valence/arousal and per-neuropil brain activity, streamed live to a 3D dashboard
 
 ## Setup
 
-Requirements: Python 3.13, Node.js 24 (Rust for the desktop app).
+Requirements: Python 3.13 (only to build the data), Node.js 24, Rust for the desktop app.
 
 ```bash
 make install
