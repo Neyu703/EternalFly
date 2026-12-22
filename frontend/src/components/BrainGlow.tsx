@@ -17,8 +17,8 @@ import { meshesOf } from "../utils/scene";
 /** Live activity per neuropil region, keyed the same as the region mesh node names (firing rate in Hz). */
 export type NeuropilActivity = Record<string, number>;
 
-const OUTLINE_MODEL_URL = "/models/brain-outline.glb";
-const REGIONS_MODEL_URL = "/models/neuropil-regions.glb";
+const OUTLINE_MODEL_URL = `${import.meta.env.BASE_URL}models/brain-outline.glb`;
+const REGIONS_MODEL_URL = `${import.meta.env.BASE_URL}models/neuropil-regions.glb`;
 // How fast displayed activity follows the ~20 Hz simulation ticks (1/s); smooths flicker.
 const ACTIVITY_SMOOTHING_RATE = 8;
 // A fully active region tries to flash this often per second, less active ones

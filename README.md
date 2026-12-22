@@ -8,45 +8,45 @@ valence/arousal and per-neuropil brain activity, streamed live to a 3D dashboard
 
 ## Architecture
 
-- **`backend/`** — Python/FastAPI. Runs the LIF simulation over the cached FlyWire
-  connectome and streams per-tick results (spikes, emotion, brain region activity) to
-  the frontend over a WebSocket (`/ws`).
-- **`frontend/`** — React + TypeScript + Three.js (`@react-three/fiber`), packaged as a
-  desktop app with [Tauri](https://tauri.app/). Renders the fly/book scene, a 3D brain
-  with per-region glow, live neural activity charts, and playback controls.
+- **`frontend/`** — React + TypeScript + Three.js (`@react-three/fiber`). One app for both
+  releases: the [browser version](https://neyu703.github.io/eternalfly/) and the
+  [Tauri](https://tauri.app/) desktop app. The LIF simulation (`src/sim/`) runs in a web
+  worker and streams per-tick results (spikes, emotion, brain region activity) to the
+  dashboard.
+- **`backend/`** — Python. Builds the simulation data from the public FlyWire files and
+  exports it as `frontend/public/data/connectome.bin` (gitignored).
 
 ## Setup
 
-Requirements: Python 3.13, Node.js, a CUDA-capable GPU (optional — falls back to CPU).
+Requirements: Python 3.13 (only to build the data), Node.js 24, Rust for the desktop app.
 
 ```bash
 make install
-```
-
-The simulation needs the real FlyWire connectome data (not checked into git,
-`backend/data/` is gitignored):
-
-```bash
-cd backend
-.venv\Scripts\python.exe -m scripts.download_connectome
-.venv\Scripts\python.exe -m scripts.build_connectome_cache
+make data
 ```
 
 ## Running
 
 ```bash
-make dev
+make web    # browser version, http://localhost:5173
+make dev    # desktop app
+make build  # desktop installer
 ```
 
-Starts the backend (`uvicorn`, auto-reload, port 8000) and the frontend (`tauri dev`)
-in parallel. Or run them individually via `make backend` / `make frontend`.
+Books (`.epub`/`.txt`) are picked in the app and never leave the device. "Load folder" also
+takes a Calibre library.
 
 ## Testing
 
 ```bash
-cd backend
-.venv\Scripts\pytest.exe
+cd frontend && npm test
+cd backend && .venv\Scripts\pytest.exe
 ```
+
+## Deployment
+
+`.github/workflows/pages.yml` publishes the browser version on every push to `develop`
+(repository setting: Pages → Source: GitHub Actions).
 
 ## Versioning
 

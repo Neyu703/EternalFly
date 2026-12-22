@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { ReadingChoreography } from "./reading/ReadingChoreography";
 import { meshesOf } from "../utils/scene";
 
-const FLY_MODEL_URL = "/models/shy-fly.glb";
+const FLY_MODEL_URL = `${import.meta.env.BASE_URL}models/shy-fly.glb`;
 const FLY_SCALE = 0.017;
 
 // Leg nodes (glTF node names with the loader's dots stripped), grouped into the two

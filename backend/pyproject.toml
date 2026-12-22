@@ -1,16 +1,9 @@
 [project]
 name = "eternalfly"
-version = "0.1.67"
-description = "Live spiking simulation of the FlyWire fly connectome reading a book"
+version = "0.1.70"
+description = "Builds EternalFly's simulation data from the FlyWire connectome"
 requires-python = ">=3.13"
 dependencies = [
-    "torch==2.14.0+cu130",
-    "fastapi==0.141.1",
-    "starlette==1.7.0",
-    "uvicorn[standard]==0.54.0",
-    "websockets==17.1",
-    "EbookLib==0.20",
-    "beautifulsoup4==4.15.0",
     "pyarrow==26.0.1",
     "numpy==2.5.5",
     "scipy==1.18.1",
@@ -22,7 +15,6 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "httpx2==2.13.1",
 ]
 
 [build-system]
@@ -31,9 +23,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["eternalfly*"]
-
-[tool.setuptools.package-data]
-eternalfly = ["vader_lexicon.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

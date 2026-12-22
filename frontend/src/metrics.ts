@@ -14,7 +14,7 @@ export type MetricDefinition = {
 
 // The three colors are validated as a set (all pairs, dark surfaces) and are distinct
 // from the UI accent, so a metric never reads as a control.
-// The dopamine rating's scale runs from 0 to this (see the backend's emotion_decoder.MAX_RATING).
+// The dopamine rating's scale runs from 0 to this (see sim/readout.ts).
 const DOPAMINE_SCALE_MAX = 10;
 
 export const DOPAMINE_METRIC: MetricDefinition = {

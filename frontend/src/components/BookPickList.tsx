@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { loadBookByPath } from "../bookApi";
+import { loadPickedBook } from "../web/webBooks";
 import "./BookList.css";
 
 /** One book to offer: the file to load, its title and an optional second line. */
@@ -13,9 +13,12 @@ export function BookPickList({ books }: { books: BookChoice[] }) {
 
     async function handlePick(filePath: string) {
         setLoadingPath(filePath);
-        const result = await loadBookByPath(filePath);
+        try {
+            await loadPickedBook(filePath);
+        } catch (error) {
+            setErrorMessage(error instanceof Error ? error.message : "Unknown error");
+        }
         setLoadingPath(null);
-        if (!result.ok) setErrorMessage(result.error);
     }
 
     if (errorMessage) return <p className="error-text">{errorMessage}</p>;
