@@ -1,4 +1,4 @@
-/** Fixed-window moving average with a running sum, as in the backend's emotion_decoder. */
+/** Fixed-window moving average with a running sum. */
 export class RollingAverage {
   private readonly window: Float64Array;
   private count = 0;

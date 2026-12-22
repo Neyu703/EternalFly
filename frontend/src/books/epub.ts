@@ -1,5 +1,4 @@
-/** Port of the EPUB text extraction in the backend's text_encoder.py, using DOMParser
- * instead of ebooklib and BeautifulSoup (main thread only). */
+/** Extracts a story's text from an EPUB (needs DOMParser, so main thread only). */
 import { storyStartIndex, type SpineDocument, type TocEntry } from "./storyStart.ts";
 import { openZip, type ZipArchive } from "./zip.ts";
 

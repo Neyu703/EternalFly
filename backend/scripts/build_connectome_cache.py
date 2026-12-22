@@ -45,8 +45,7 @@ POOL_TOP_FRACTION = 0.05
 # (PAM cluster dopaminergic input); the vertical lobe is the punishment-learning
 # compartment (PPL1 cluster). Picks out the real dopaminergic presynaptic neurons of
 # each lobe, which words excite by their sentiment and which are read back out as the
-# fly's reward and aversion (see reading_session.py and
-# text_encoder.project_valence_to_currents).
+# fly's reward and aversion (see frontend/src/sim/session.ts).
 VALENCE_DOPAMINERGIC_NEUROPILS = {
     "valence_positive": ["MB_ML_L", "MB_ML_R"],
     "valence_negative": ["MB_VL_L", "MB_VL_R"],
@@ -181,7 +180,7 @@ def build_and_save_region_synapse_weights(
     neuron_count: int,
 ) -> None:
     """Build the region x neuron synapse-share matrix from pre- and postsynapse counts and
-    cache it. Its rows follow ALL_NEUROPIL_NAMES; see activity_readout.ActivityReadout for
+    cache it. Its rows follow ALL_NEUROPIL_NAMES; see frontend/src/sim/readout.ts for
     how they become region firing rates."""
     region_rows = [
         neuropil_synapse_count_rows(table, id_column, neuron_id_to_index, ALL_NEUROPIL_NAMES)

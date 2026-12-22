@@ -1,5 +1,5 @@
-/** The leaky-integrate-and-fire network of backend/eternalfly/lif.py, propagating only the
- * synapses of neurons that spiked instead of multiplying the whole matrix each step. */
+/** Discrete-time leaky-integrate-and-fire network, propagating only the synapses of neurons
+ * that spiked. */
 import type { Connectome } from "./bundle.ts";
 
 export class LifNetwork {
