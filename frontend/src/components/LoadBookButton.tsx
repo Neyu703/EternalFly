@@ -47,13 +47,13 @@ export function LoadBookButton() {
 
   return (
     <div className="load-book">
-      <button className="button" onClick={handlePickFile} disabled={isLoading} aria-busy={isLoading}>
+      <button className="button" aria-label="Load file" onClick={handlePickFile} disabled={isLoading} aria-busy={isLoading}>
         {isLoading ? <span className="spinner spinner--small" aria-hidden="true" /> : <FileIcon />}
-        {isLoading ? "Loading…" : "Load file"}
+        <span className="load-book-label">{isLoading ? "Loading…" : "Load file"}</span>
       </button>
-      <button className="button" onClick={handlePickFolder} disabled={isLoading}>
+      <button className="button" aria-label="Load folder" onClick={handlePickFolder} disabled={isLoading}>
         <FolderIcon />
-        Load folder
+        <span className="load-book-label">Load folder</span>
       </button>
 
       {isPopoverOpen && (

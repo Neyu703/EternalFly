@@ -57,6 +57,33 @@ export function FolderIcon() {
     );
 }
 
+/** Open book, for the reader view. */
+export function BookIcon() {
+    return (
+        <Icon>
+            <path d="M8 4C6.5 2.8 4.5 2.6 2 3v9.5c2.5-.4 4.5-.2 6 1 1.5-1.2 3.5-1.4 6-1V3c-2.5-.4-4.5-.2-6 1zm0 0v9.5" />
+        </Icon>
+    );
+}
+
+/** Two brain halves, for the brain view. */
+export function BrainIcon() {
+    return (
+        <Icon>
+            <path d="M8 3.5C7 2 4 2.3 4 4.6 2 5 1.6 7.6 3 8.8 2.4 11.2 4.4 12.6 6 12c.4 1.6 2 1.6 2 0zm0 0C9 2 12 2.3 12 4.6c2 .4 2.4 3 1 4.2.6 2.4-1.4 3.8-3 3.2-.4 1.6-2 1.6-2 0z" />
+        </Icon>
+    );
+}
+
+/** A heartbeat line, for the feelings view. */
+export function PulseIcon() {
+    return (
+        <Icon>
+            <path d="M1.5 8.5h3L6.5 3l3 10 2-4.500h3" />
+        </Icon>
+    );
+}
+
 /** Diagonal cross, for "close". */
 export function CloseIcon() {
     return (

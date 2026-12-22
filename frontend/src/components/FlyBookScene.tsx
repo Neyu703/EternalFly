@@ -3,6 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import { Fly } from "./Fly";
 import { Book, BOOK_MODEL_URL } from "./Book";
+import { FitWidth } from "./FitWidth";
 import { FlyShadow } from "./reading/FlyShadow";
 import { samplePageSurface } from "./reading/pageSurface";
 import { ReadingChoreography } from "./reading/ReadingChoreography";
@@ -17,9 +18,10 @@ type ReadingInput = { wordsRead: number; isPaused: boolean; arousal: number };
 /** 3D panel: the fly reading its book — walking along the lines word by word, hopping to
  * the next line, and taking off while the page turns. Orbiting is limited to rotate and a
  * bounded zoom, so the scene can't be panned or zoomed out of view. */
-export function FlyBookScene(readingInput: ReadingInput) {
+export function FlyBookScene({ isShown, ...readingInput }: ReadingInput & { isShown: boolean }) {
   return (
-    <Canvas camera={{ position: [0, 0.71, 1.34], fov: 50 }}>
+    <Canvas camera={{ position: [0, 0.71, 1.34], fov: 50 }} frameloop={isShown ? "always" : "never"}>
+      <FitWidth fov={50} minAspect={1.1} />
       <ambientLight intensity={1.2} />
       <directionalLight position={[2, 3, 2]} intensity={1.8} />
       <directionalLight position={[-2, -1, -2]} intensity={0.4} />
