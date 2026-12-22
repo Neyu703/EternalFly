@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Relative asset paths, so the same build runs on GitHub Pages' sub-path and in Tauri.
+  base: './',
   build: {
     // three.js's core is one ~740 kB module that can't be split further; every other
     // chunk stays well below this, so the warning still catches real growth.

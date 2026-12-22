@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AutoplayMode, ControlMessage } from "../hooks/useWebSocketTickData";
+import type { AutoplayMode, ControlMessage } from "../sim/protocol";
 import { formatInteger } from "../utils/format";
 import { PauseIcon, PlayIcon } from "./icons";
 import "./PlaybackControls.css";

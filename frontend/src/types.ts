@@ -1,4 +1,4 @@
-/** Mirrors the backend's TickResult JSON schema (see eternalfly/server.py). */
+/** What the simulation reports after each tick. */
 export type TickData = {
   currentWord: string | null;
   pageProgress: number;
@@ -16,8 +16,8 @@ export type TickData = {
   bookFinished: boolean;
 };
 
-/** The only emotional states the simulated fly brain has circuits for (see the backend's
- * emotion_decoder.compute_emotions); no human emotion categories are projected onto it. */
+/** The only emotional states the simulated fly brain has circuits for (see
+ * sim/readout.ts); no human emotion categories are projected onto it. */
 export const EMOTION_NAMES = ["reward", "aversion", "arousal"] as const;
 
 export type EmotionName = (typeof EMOTION_NAMES)[number];

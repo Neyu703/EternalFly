@@ -7,7 +7,7 @@ import type { PageSurface } from "./reading/pageSurface";
 import type { ReadingChoreography } from "./reading/ReadingChoreography";
 import { meshesOf } from "../utils/scene";
 
-export const BOOK_MODEL_URL = "/models/open-book.glb";
+export const BOOK_MODEL_URL = `${import.meta.env.BASE_URL}models/open-book.glb`;
 const PAGE_MATERIAL_NAME = "Beige";
 
 /** The book model's page material (its pages and cover are separate meshes). */

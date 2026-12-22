@@ -1,6 +1,6 @@
 [project]
 name = "eternalfly"
-version = "0.1.67"
+version = "0.1.68"
 description = "Live spiking simulation of the FlyWire fly connectome reading a book"
 requires-python = ">=3.13"
 dependencies = [
@@ -31,9 +31,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["eternalfly*"]
-
-[tool.setuptools.package-data]
-eternalfly = ["vader_lexicon.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

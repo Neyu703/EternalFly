@@ -71,3 +71,20 @@
 .status-pill--disconnected .status-pill-dot {
     background: var(--status-critical);
 }
+
+@media (max-width: 599px) {
+    .app-header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: var(--space-2) var(--space-3);
+        gap: var(--space-2);
+    }
+
+    .app-brand {
+        flex-basis: 100%;
+    }
+
+    .app-brand-tagline {
+        display: none;
+    }
+}
