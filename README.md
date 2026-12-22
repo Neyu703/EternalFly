@@ -9,7 +9,7 @@ valence/arousal and per-neuropil brain activity, streamed live to a 3D dashboard
 ## Architecture
 
 - **`frontend/`** — React + TypeScript + Three.js (`@react-three/fiber`). One app for both
-  releases: the [browser version](https://neyu703.github.io/eternalfly/) and the
+  releases: the [browser version](https://neyu703.github.io/EternalFly/) and the
   [Tauri](https://tauri.app/) desktop app. The LIF simulation (`src/sim/`) runs in a web
   worker and streams per-tick results (spikes, emotion, brain region activity) to the
   dashboard.
