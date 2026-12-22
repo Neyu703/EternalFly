@@ -14,6 +14,23 @@ export type TickData = {
   /** Mean firing rate of every simulated neuron, in Hz. */
   firingRateHz: number;
   bookFinished: boolean;
+  /** What the current word has come to mean in this book, -1 to 1. */
+  learnedFeeling: number;
+  memory: MemoryReport;
+};
+
+/** What the fly remembers of the book it is reading. */
+export type MemoryReport = {
+  knownWords: number;
+  /** Mood of the last few hundred words, -1 to 1. */
+  sceneMood: number;
+  /** Numbered from 1; null before the first chapter or in a book without chapters. */
+  chapter: number | null;
+  chapterMood: number;
+  /** An earlier chapter this one reads like. */
+  resembles: number | null;
+  favourites: { word: string; value: number }[];
+  dreads: { word: string; value: number }[];
 };
 
 /** The only emotional states the simulated fly brain has circuits for (see

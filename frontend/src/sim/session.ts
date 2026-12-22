@@ -1,12 +1,18 @@
 /** The fly reading a book, one simulation tick at a time. */
 import type { TickData } from "../types.ts";
 import type { Connectome } from "./bundle.ts";
+import { chapterIndexAt, findChapterStarts } from "./chapters.ts";
+import { BookMemory } from "./memory.ts";
 import { LifNetwork } from "./network.ts";
 import { ActivityReadout, EMOTION_POOL_NAMES } from "./readout.ts";
-import { fillTokenNoise } from "./text.ts";
+import { fillTokenNoise, valenceAt } from "./text.ts";
 
 /** Half-width of the per-neuron noise every word adds to the sensory pool. */
 export const NOISE_HALF_WIDTH = 0.15;
+/** How strongly a word without a meaning of its own is coloured by what the fly has learned
+ * about it, and by the mood of the scene. */
+const ASSOCIATION_GAIN = 2;
+const MOOD_GAIN = 0.5;
 
 /** Python's round(): halves go to the even neighbour. */
 function roundHalfEven(value: number): number {
@@ -19,6 +25,7 @@ export type SessionOptions = {
   tokens: string[];
   lexicon: Map<string, number>;
   noiseHalfWidth?: number;
+  memory?: BookMemory;
 };
 
 export class ReadingSession {
@@ -29,6 +36,11 @@ export class ReadingSession {
   private readonly network: LifNetwork;
   private readonly readout: ActivityReadout;
   private tokens: string[];
+  private chapterStarts: number[];
+  private memory: BookMemory;
+  private ownValence = 0;
+  private feeling = 0;
+  private learnedFeeling = 0;
   private tickNumber = 0;
   private wordIndex = 0;
   private ticksIntoWord = 0;
@@ -36,7 +48,7 @@ export class ReadingSession {
   private speedMultiplier = 1;
   private lastTick: TickData | null = null;
 
-  constructor({ connectome, tokens, lexicon, noiseHalfWidth = NOISE_HALF_WIDTH }: SessionOptions) {
+  constructor({ connectome, tokens, lexicon, noiseHalfWidth = NOISE_HALF_WIDTH, memory = new BookMemory() }: SessionOptions) {
     this.connectome = connectome;
     this.tokens = tokens;
     this.lexicon = lexicon;
@@ -44,20 +56,46 @@ export class ReadingSession {
     this.noiseScale = noiseHalfWidth * connectome.config.inputCurrentScale;
     this.network = new LifNetwork(connectome);
     this.readout = new ActivityReadout(connectome);
+    this.chapterStarts = findChapterStarts(tokens);
+    this.memory = memory;
+    this.resume();
   }
 
-  /** Swaps in a new book, keeping the simulated brain's ongoing state. */
-  loadTokens(tokens: string[]): void {
+  /** Swaps in a new book and what is remembered of it, keeping the simulated brain's
+   * ongoing state. */
+  loadTokens(tokens: string[], memory = new BookMemory()): void {
     if (tokens.length === 0) throw new Error("This book has no readable words.");
     this.tokens = tokens;
+    this.chapterStarts = findChapterStarts(tokens);
+    this.memory = memory;
     this.restart();
+    this.resume();
   }
 
+  /** Erases what was learned about this book; reading goes on where it is. */
+  forget(): void {
+    this.memory = new BookMemory();
+    this.memory.data.wordIndex = this.wordIndex;
+    this.lastTick = null;
+  }
+
+  get memoryData(): BookMemory["data"] {
+    return this.memory.data;
+  }
+
+  /** Starts over from the first word; what was learned stays. */
   restart(): void {
+    this.memory.clearShortTerm();
+    this.memory.data.wordIndex = 0;
     this.tickNumber = 0;
     this.wordIndex = 0;
     this.ticksIntoWord = 0;
     this.lastTick = null;
+  }
+
+  private resume(): void {
+    const { wordIndex } = this.memory.data;
+    if (wordIndex < this.tokens.length) this.wordIndex = wordIndex;
   }
 
   setPaused(paused: boolean): void {
@@ -85,6 +123,7 @@ export class ReadingSession {
   private advance(): TickData {
     const bookFinished = this.wordIndex >= this.tokens.length;
     const currentWord = bookFinished ? null : this.tokens[this.wordIndex];
+    if (!bookFinished && this.ticksIntoWord === 0) this.takeInWord();
     this.injectWord(currentWord);
     this.network.step();
     const { smoothedEngagement, ...readout } = this.readout.read(this.network);
@@ -98,6 +137,8 @@ export class ReadingSession {
       totalWords: this.tokens.length,
       wantsNewBook: this.tickNumber >= contextWordCount * ticksPerWord && smoothedEngagement < engagementThreshold,
       bookFinished,
+      learnedFeeling: this.learnedFeeling,
+      memory: this.memory.report(),
     };
     this.tickNumber++;
     if (!bookFinished) this.advanceWordPosition();
@@ -111,7 +152,18 @@ export class ReadingSession {
     if (this.ticksIntoWord >= ticksPerWord) {
       this.wordIndex++;
       this.ticksIntoWord = 0;
+      this.memory.data.wordIndex = this.wordIndex;
     }
+  }
+
+  /** Decides what the word under the fly's eyes makes it feel, then remembers it. */
+  private takeInWord(): void {
+    const word = this.tokens[this.wordIndex];
+    this.ownValence = valenceAt(this.tokens, this.wordIndex, this.lexicon);
+    this.learnedFeeling = this.memory.associationOf(word);
+    const context = this.learnedFeeling * ASSOCIATION_GAIN + this.memory.sceneMood * MOOD_GAIN;
+    this.feeling = this.ownValence || Math.max(-1, Math.min(1, context));
+    this.memory.read(word, this.ownValence, this.feeling, chapterIndexAt(this.chapterStarts, this.wordIndex));
   }
 
   /** Writes the word's currents: noise into the sensory pool, its sentiment into the
@@ -128,7 +180,7 @@ export class ReadingSession {
       input[neuron] = this.noise[position] * this.noiseScale;
     });
 
-    const valence = this.lexicon.get(word.toLowerCase()) ?? 0;
+    const valence = this.feeling;
     this.addCurrent(EMOTION_POOL_NAMES.reward, Math.max(0, valence) * valenceWeight * inputCurrentScale);
     this.addCurrent(EMOTION_POOL_NAMES.aversion, Math.max(0, -valence) * valenceWeight * inputCurrentScale);
     this.addCurrent(EMOTION_POOL_NAMES.arousal, Math.abs(valence) * arousalWeight * inputCurrentScale);

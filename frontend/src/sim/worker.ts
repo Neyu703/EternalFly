@@ -1,5 +1,7 @@
 /** Runs the reading session off the main thread. */
 import { downloadBundle, parseBundle } from "./bundle.ts";
+import { BookMemory } from "./memory.ts";
+import { bookKeyOf, loadMemory, saveMemory } from "./memoryStore.ts";
 import type { AutoplayMode, WorkerRequest, WorkerResponse } from "./protocol.ts";
 import { ReadingSession } from "./session.ts";
 import { parseLexicon, tokenizeText } from "./text.ts";
@@ -7,7 +9,12 @@ import { parseLexicon, tokenizeText } from "./text.ts";
 import bookText from "./moby-dick.txt?raw";
 import lexiconText from "./vader_lexicon.txt?raw";
 
+const SAVE_INTERVAL_MS = 10_000;
+
 let session: ReadingSession | null = null;
+let bookKey = "";
+// Book loads run one after the other, so a slow one can't overwrite a later one.
+let bookLoading = Promise.resolve();
 let autoplayMode: AutoplayMode = "off";
 let wasBookFinished = false;
 // Settings and a book sent while the connectome is still downloading.
@@ -32,16 +39,32 @@ function runTick(activeSession: ReadingSession, intervalMs: number): void {
   setTimeout(() => runTick(activeSession, intervalMs), Math.max(0, intervalMs - (performance.now() - startedAt)));
 }
 
+function save(): Promise<void> {
+  return session ? saveMemory(bookKey, session.memoryData) : Promise.resolve();
+}
+
+async function openBook(activeSession: ReadingSession, tokens: string[]): Promise<void> {
+  await save();
+  const key = bookKeyOf(tokens);
+  const memory = new BookMemory(await loadMemory(key));
+  activeSession.loadTokens(tokens, memory);
+  bookKey = key;
+}
+
 async function start(bundleUrl: string): Promise<void> {
   const buffer = await downloadBundle(bundleUrl, (loadedBytes, totalBytes) =>
     send({ type: "progress", loadedBytes, totalBytes }),
   );
   const connectome = parseBundle(buffer);
+  const tokens = tokenizeText(bookText);
+  bookKey = bookKeyOf(tokens);
   session = new ReadingSession({
     connectome,
-    tokens: tokenizeText(bookText),
+    tokens,
     lexicon: parseLexicon(lexiconText),
+    memory: new BookMemory(await loadMemory(bookKey)),
   });
+  setInterval(() => void save(), SAVE_INTERVAL_MS);
   pendingRequests.splice(0).forEach(handle);
   runTick(session, connectome.config.tickIntervalSeconds * 1000);
 }
@@ -58,12 +81,17 @@ function handle(request: WorkerRequest): void {
     pendingRequests.push(request);
   } else if (request.type === "set_paused") {
     session.setPaused(request.paused);
+    void save();
   } else if (request.type === "set_words_per_minute") {
     session.setWordsPerMinute(request.value);
   } else if (request.type === "restart") {
     session.restart();
+  } else if (request.type === "forget_memory") {
+    session.forget();
+    void save();
   } else {
-    session.loadTokens(request.tokens);
+    const activeSession = session;
+    bookLoading = bookLoading.then(() => openBook(activeSession, request.tokens));
   }
 }
 
