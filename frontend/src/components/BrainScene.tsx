@@ -8,6 +8,7 @@ import { formatFiringRate } from "../utils/format";
 import { PREFERS_REDUCED_MOTION } from "../utils/motion";
 import { useKeyDown } from "../hooks/useKeyDown";
 import { CloseIcon } from "./icons";
+import { FitWidth } from "./FitWidth";
 import "./BrainScene.css";
 
 // Pause the idle auto-rotation for a while after the user orbits, zooms or hovers.
@@ -31,7 +32,15 @@ function tooltipPlacement(x: number, y: number, width: number, height: number): 
  * fire (not while isPaused, nor with reduced motion). Hovering a region names it,
  * clicking one focuses the camera on it and opens a card with what it does and how
  * active it is; Escape, the card's close button or a click on empty space go back. */
-export function BrainScene({ activity, isPaused }: { activity?: NeuropilActivity; isPaused: boolean }) {
+export function BrainScene({
+  activity,
+  isPaused,
+  isShown,
+}: {
+  activity?: NeuropilActivity;
+  isPaused: boolean;
+  isShown: boolean;
+}) {
   const [hover, setHover] = useState<HoverState | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [regionColors, setRegionColors] = useState<Record<string, string>>({});
@@ -84,7 +93,12 @@ export function BrainScene({ activity, isPaused }: { activity?: NeuropilActivity
       onPointerDown={(event) => (pointerDownRef.current = { x: event.clientX, y: event.clientY })}
       onPointerLeave={() => setHover(null)}
     >
-      <Canvas camera={{ position: [0, 0, OVERVIEW_DISTANCE], fov: 50 }} onPointerMissed={handlePointerMissed}>
+      <Canvas
+        camera={{ position: [0, 0, OVERVIEW_DISTANCE], fov: 50 }}
+        frameloop={isShown ? "always" : "never"}
+        onPointerMissed={handlePointerMissed}
+      >
+        <FitWidth fov={50} minAspect={1.25} />
         <group scale={0.28}>
           <BrainGlow
             activity={activity}
