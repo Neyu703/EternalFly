@@ -14,9 +14,9 @@ quietly and stared at the wall for a long, dull, uneventful hour.
 
 /** Re-run `npm run calibrate` after rebuilding the data or changing the input weights. */
 const CALIBRATIONS: Record<"reward" | "aversion" | "arousal", PoolCalibration> = {
-  reward: { restingRate: 0.0597, peakRate: 0.3276 },
-  aversion: { restingRate: 0.0628, peakRate: 0.2896 },
-  arousal: { restingRate: 0.0504, peakRate: 0.3149 },
+  reward: { restingRate: 0.0458, peakRate: 0.3269 },
+  aversion: { restingRate: 0.0534, peakRate: 0.2853 },
+  arousal: { restingRate: 0.0484, peakRate: 0.3157 },
 };
 
 export const MODEL_CONFIG = {
