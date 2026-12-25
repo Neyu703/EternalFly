@@ -1,15 +1,13 @@
 import * as THREE from "three";
-import {
-    BookLayout,
-    WORDS_PER_SPREAD,
-} from "./readingLayout";
+import { BookLayout, WORDS_PER_SPREAD } from "./readingLayout";
 import { pageHeightAt, type PageSurface } from "./pageSurface";
+import { FLY_SCALE } from "./flySize";
 import { PREFERS_REDUCED_MOTION } from "../../utils/motion";
 import { clamp, clamp01, damp, dampAngle, easeInOutSine, lerp, shortestAngle, smoothstep } from "../../utils/math";
 
 // The fly stands with its head at the start of the word it reads, its body over the words
 // already read; this is how far its head reaches ahead of where it stands.
-const HEAD_REACH_X = 0.128;
+const HEAD_REACH_X = 7.5 * FLY_SCALE;
 const STANDING_CLEARANCE = 0.002;
 
 // Weight of each new word advance in the running reading-speed averages.
@@ -37,16 +35,19 @@ const SKIM_SPRING_FREQUENCY = 20;
 const ESCAPE_SPRING_FREQUENCY = 8;
 const WATCH_SPRING_FREQUENCY = 3;
 const WATCH_FLIGHT_SPRING_FREQUENCY = 4;
-const HOP_MIN_DISTANCE = 0.12;
-const SKIM_HEIGHT = 0.06;
-const GAIT_CYCLES_PER_UNIT = 32;
+const HOP_MIN_DISTANCE = 7 * FLY_SCALE;
+const SKIM_HEIGHT = 3.5 * FLY_SCALE;
+// The smaller the fly, the more steps it takes over the same stretch.
+const GAIT_CYCLES_PER_UNIT = 0.54 / FLY_SCALE;
 const MAX_SPRING_STEP_SECONDS = 1 / 120;
 const HIGHLIGHT_FADE_RATE = 18;
 // The watch point: hovering in front of the book, level with the reading along the lines
 // and clear of any turning sheet. The fly waits there while a page turns, and reads from
 // there once single words go by too fast.
-const WATCH_HEIGHT = 0.18;
-const WATCH_DEPTH_Z = 0.46;
+const WATCH_HEIGHT = 0.16;
+const WATCH_DEPTH_Z = 0.38;
+// Out there it is closer to the camera, so it follows the lines less far to the sides.
+const WATCH_MAX_X = 0.3;
 // The watch point drifts on three slow, unrelated sines (rad/s and page units per axis),
 // so the hovering fly never freezes mid-air.
 const WATCH_DRIFT_X_RATE = 0.9;
@@ -57,11 +58,11 @@ const WATCH_DRIFT_Z_RATE = 1.3;
 const WATCH_DRIFT_Z = 0.02;
 // Skimming bobs gently up and down over the words.
 const SKIM_BOB_RATE = 2.3;
-const SKIM_BOB_HEIGHT = 0.01;
+const SKIM_BOB_HEIGHT = 0.6 * FLY_SCALE;
 // Hops take longer and arc higher the further they go.
 const HOP_BASE_SECONDS = 0.26;
 const HOP_SECONDS_PER_UNIT = 0.9;
-const HOP_BASE_HEIGHT = 0.03;
+const HOP_BASE_HEIGHT = 1.75 * FLY_SCALE;
 const HOP_HEIGHT_PER_UNIT = 0.22;
 
 // Body attitude: exponential rates (1/s) at which each part eases to its target.
@@ -75,7 +76,7 @@ const WING_ENERGY_EASE_RATE = 6;
 // doesn't spin around.
 const WATCH_HEADING_MIN_SPEED = 0.12;
 // The page slope is read this far ahead of and behind the fly.
-const PITCH_PROBE_DISTANCE = 0.08;
+const PITCH_PROBE_DISTANCE = 4.7 * FLY_SCALE;
 // In flight the body noses up when climbing and down when speeding forward.
 const CLIMB_PITCH_GAIN = 1.4;
 const FORWARD_PITCH_GAIN = 0.8;
@@ -85,7 +86,7 @@ const BANK_PER_YAW_RATE = 0.12;
 const MAX_BANK = 0.5;
 const WALK_SWAY = 0.04;
 // Walking speed at which the legs take full strides.
-const FULL_STRIDE_SPEED = 0.06;
+const FULL_STRIDE_SPEED = 3.5 * FLY_SCALE;
 // Wing energy (0..1): a slight flutter while paused, more at rest the more aroused the
 // fly is, full in flight; capped for reduced motion. Beat rate grows with the energy.
 const PAUSED_WING_ENERGY = 0.02;
@@ -391,7 +392,7 @@ export class ReadingChoreography {
     private watchPoint(readingSpot: THREE.Vector3): THREE.Vector3 {
         const time = this.elapsedTime;
         return springTarget.set(
-            readingSpot.x + Math.sin(time * WATCH_DRIFT_X_RATE) * WATCH_DRIFT_X,
+            clamp(readingSpot.x, -WATCH_MAX_X, WATCH_MAX_X) + Math.sin(time * WATCH_DRIFT_X_RATE) * WATCH_DRIFT_X,
             WATCH_HEIGHT + Math.sin(time * WATCH_DRIFT_Y_RATE) * WATCH_DRIFT_Y,
             WATCH_DEPTH_Z + Math.sin(time * WATCH_DRIFT_Z_RATE) * WATCH_DRIFT_Z,
         );

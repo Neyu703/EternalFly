@@ -5,10 +5,11 @@ import { placeFlatOnPage, type PageSurface } from "./pageSurface";
 import type { ReadingChoreography } from "./ReadingChoreography";
 import { PAGE_OUTER_X } from "./readingLayout";
 import { clamp01 } from "../../utils/math";
+import { FLY_SCALE } from "./flySize";
 import { createCanvas2D } from "../../utils/scene";
 
 const SHADOW_LIFT = 0.0012;
-const SHADOW_BASE_SIZE = 0.14;
+const SHADOW_BASE_SIZE = 8.2 * FLY_SCALE;
 const SHADOW_MAX_OPACITY = 0.45;
 // Height above the page at which the shadow has faded out completely.
 const SHADOW_FADE_HEIGHT = 0.32;

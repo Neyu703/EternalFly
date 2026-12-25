@@ -24,7 +24,7 @@ export const SHEET_MIN_Z = -0.285;
 export const SHEET_MAX_Z = 0.285;
 
 const PAGE_NUMBER_Z = 0.262;
-const PAGE_NUMBER_FONT_SIZE = 0.024;
+const PAGE_NUMBER_FONT_SIZE = 0.02;
 const PAGE_FONT_FAMILY = 'Georgia, "Times New Roman", serif';
 // Room for glyphs that reach a little past their measured width.
 const INK_MARGIN_X = 0.004;

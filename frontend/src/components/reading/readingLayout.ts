@@ -7,15 +7,15 @@
 
 import { clamp, lerp } from "../../utils/math.ts";
 
-export const WORDS_PER_LINE = 4;
-export const LINES_PER_PAGE = 10;
+export const WORDS_PER_LINE = 5;
+export const LINES_PER_PAGE = 12;
 export const WORDS_PER_PAGE = WORDS_PER_LINE * LINES_PER_PAGE;
 export const WORDS_PER_SPREAD = WORDS_PER_PAGE * 2;
 
 export type PageSide = "left" | "right";
 
 /** Text block of one page, measured from the spine outward (|x|) and top to bottom (z). */
-export const TEXT_INNER_X = 0.038;
+export const TEXT_INNER_X = 0.03;
 export const TEXT_OUTER_X = 0.31;
 export const TEXT_TOP_Z = -0.235;
 export const TEXT_BOTTOM_Z = 0.235;
@@ -26,8 +26,8 @@ export const LINE_SPACING_Z = (TEXT_BOTTOM_Z - TEXT_TOP_Z) / LINES_PER_PAGE;
 
 // One font size (page units) for a whole book: the largest at which most lines fit, within
 // these limits.
-const MIN_FONT_SIZE = 0.022;
-const MAX_FONT_SIZE = 0.031;
+const MIN_FONT_SIZE = 0.018;
+const MAX_FONT_SIZE = 0.026;
 const FITTING_LINE_SHARE = 0.9;
 const SAMPLED_LINE_COUNT = 200;
 // A line needing more condensing than this narrows only its widest words, so that one very

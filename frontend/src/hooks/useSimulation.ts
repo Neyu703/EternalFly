@@ -9,9 +9,9 @@ export type DownloadProgress = { loadedBytes: number; totalBytes: number };
 
 const NO_WORDS: readonly string[] = [];
 
-/** Runs the simulation worker and returns its latest tick (null until the connectome is
- * loaded), the words of the book that tick is about, the download progress, the error that stopped it, a function for sending
- * playback controls and one that starts over after a failure. */
+/** Runs the simulation worker and returns its latest tick (null until the connectome is loaded),
+ * the words of the book that tick is about, the download progress, the error that stopped it, a
+ * function for sending playback controls and one that starts over after a failure. */
 export function useSimulation(): {
   tick: TickData | null;
   words: readonly string[];

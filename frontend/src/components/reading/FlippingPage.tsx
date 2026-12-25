@@ -18,6 +18,10 @@ const EDGE_SAG = 0.3;
 const CORNER_LEAD = 0.22;
 // How sharply that edge bend concentrates toward the outer edge (1 = evenly along the sheet).
 const EDGE_BEND_FALLOFF = 1.4;
+// Above TURN_CEILING_Y (just over the resting pages) the sheet's height is scaled down, so that a
+// page standing upright doesn't reach out of the view.
+const TURN_CEILING_Y = 0.07;
+const TURN_HEIGHT_SCALE = 0.65;
 
 /** One strip of the sheet at a fixed depth z: its resting shape on the right page as a
  * chain of segments hinged at the spine. */
@@ -93,7 +97,8 @@ function layoutSheet(positions: THREE.BufferAttribute, rows: SheetRow[], progres
             const angle = swungAngle + edgeBend * ((segment + 1) / SEGMENT_COUNT) ** EDGE_BEND_FALLOFF;
             x += row.segmentLengths[segment] * Math.cos(angle);
             y += row.segmentLengths[segment] * Math.sin(angle);
-            positions.setXYZ(rowStart + segment + 1, x, y, row.z);
+            const shownY = y > TURN_CEILING_Y ? TURN_CEILING_Y + (y - TURN_CEILING_Y) * TURN_HEIGHT_SCALE : y;
+            positions.setXYZ(rowStart + segment + 1, x, shownY, row.z);
         });
     });
     positions.needsUpdate = true;
