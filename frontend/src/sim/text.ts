@@ -12,8 +12,20 @@ function stripPunctuation(token: string): string {
   return token.slice(start, end);
 }
 
+/** The words of a text as they are printed, original case and punctuation kept. Pieces that
+ * are nothing but punctuation are no words. */
+export function splitWords(rawText: string): string[] {
+  return rawText.split(/\s+/u).filter((word) => stripPunctuation(word) !== "");
+}
+
+/** The tokens the brain is fed for these words, one per word: lowercased, without the
+ * punctuation around it. */
+export function tokensOf(words: readonly string[]): string[] {
+  return words.map((word) => stripPunctuation(word.toLowerCase()));
+}
+
 export function tokenizeText(rawText: string): string[] {
-  return rawText.toLowerCase().split(/\s+/u).map(stripPunctuation).filter((token) => token !== "");
+  return tokensOf(splitWords(rawText));
 }
 
 /** Parses vader_lexicon.txt into word -> valence in [-1, 1]. */

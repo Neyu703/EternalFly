@@ -3,7 +3,7 @@
 import { extractEpubText } from "../books/epub.ts";
 import { libraryBooksOf, type LibraryBook } from "../books/library.ts";
 import { plainTextStory } from "../books/storyStart.ts";
-import { tokenizeText } from "../sim/text.ts";
+import { splitWords } from "../sim/text.ts";
 import { sendToSimulation } from "./simulationClient.ts";
 
 const pickedFiles = new Map<string, File>();
@@ -61,9 +61,9 @@ async function readStory(file: File): Promise<string> {
 export async function loadPickedBook(path: string): Promise<void> {
   const file = pickedFiles.get(path);
   if (!file) throw new Error("Pick the book again.");
-  const tokens = tokenizeText(await readStory(file));
-  if (tokens.length === 0) throw new Error("This book has no readable words.");
-  sendToSimulation({ type: "load_tokens", tokens });
+  const words = splitWords(await readStory(file));
+  if (words.length === 0) throw new Error("This book has no readable words.");
+  sendToSimulation({ type: "load_book", text: words.join("\n") });
 }
 
 /** Autoplay "shuffle": a random book of the library. Without one, or if it can't be read,

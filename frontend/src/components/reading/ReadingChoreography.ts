@@ -1,21 +1,16 @@
 import * as THREE from "three";
 import {
-    TEXT_WIDTH_X,
-    WORDS_PER_LINE,
+    BookLayout,
     WORDS_PER_SPREAD,
-    lineBoxAtIndex,
-    lineEndIndex,
-    wordBoxAtIndex,
 } from "./readingLayout";
-import type { PageSurface } from "./pageSurface";
+import { pageHeightAt, type PageSurface } from "./pageSurface";
 import { PREFERS_REDUCED_MOTION } from "../../utils/motion";
 import { clamp, clamp01, damp, dampAngle, easeInOutSine, lerp, shortestAngle, smoothstep } from "../../utils/math";
 
-// Where the fly stands relative to the word it reads (its head sits just past the word).
-const HEAD_OFFSET_X = 0.02;
+// The fly stands with its head at the start of the word it reads, its body over the words
+// already read; this is how far its head reaches ahead of where it stands.
+const HEAD_REACH_X = 0.128;
 const STANDING_CLEARANCE = 0.002;
-// Average distance between neighbouring words' centers along a line.
-const WORD_PITCH_X = TEXT_WIDTH_X / WORDS_PER_LINE;
 
 // Weight of each new word advance in the running reading-speed averages.
 const SPEED_SMOOTHING = 0.3;
@@ -38,11 +33,11 @@ const SCAN_SMOOTHING_RATE = 1.5;
 
 // Motion tuning. Springs are critically damped; frequencies in rad/s.
 const WALK_SPRING_FREQUENCY = 10;
-const SKIM_SPRING_FREQUENCY = 14;
+const SKIM_SPRING_FREQUENCY = 20;
 const ESCAPE_SPRING_FREQUENCY = 8;
 const WATCH_SPRING_FREQUENCY = 3;
 const WATCH_FLIGHT_SPRING_FREQUENCY = 4;
-const HOP_MIN_DISTANCE = 0.085;
+const HOP_MIN_DISTANCE = 0.12;
 const SKIM_HEIGHT = 0.06;
 const GAIT_CYCLES_PER_UNIT = 32;
 const MAX_SPRING_STEP_SECONDS = 1 / 120;
@@ -155,6 +150,8 @@ export class ReadingChoreography {
     highlightWidth = 0;
     highlightOpacity = 0;
 
+    private book = new BookLayout([], () => 0);
+    private isNewBook = false;
     private wordsRead = 0;
     private isPaused = false;
     private arousal = 0;
@@ -176,7 +173,11 @@ export class ReadingChoreography {
     private elapsedTime = 0;
 
     /** Latest simulation input; takes effect on the next update. */
-    setReadingInput(wordsRead: number, isPaused: boolean, arousal: number): void {
+    setReadingInput(book: BookLayout, wordsRead: number, isPaused: boolean, arousal: number): void {
+        if (book !== this.book) {
+            this.book = book;
+            this.isNewBook = true;
+        }
         this.wordsRead = wordsRead;
         this.isPaused = isPaused;
         this.arousal = clamp01(arousal);
@@ -193,6 +194,7 @@ export class ReadingChoreography {
     /** Advances the whole scene by delta seconds. */
     update(delta: number, surface: PageSurface): void {
         this.elapsedTime += delta;
+        if (this.isNewBook) this.openBook();
         this.trackReadingSpeed();
         this.advanceReadingCursor(delta);
         this.updatePace(delta);
@@ -203,6 +205,19 @@ export class ReadingChoreography {
         this.orientFly(delta, surface);
         this.animateLimbs(delta);
         this.moveHighlight(delta, isTurning, surface);
+    }
+
+    /** Opens a new book at the word being read, without turning pages to get there. */
+    private openBook(): void {
+        this.isNewBook = false;
+        this.lastWordsRead = null;
+        this.averageWordsPerChange = 0;
+        this.averageSecondsPerChange = 0;
+        this.lastWordChangeTime = this.elapsedTime;
+        this.readingCursor = this.currentWordIndex();
+        this.displayedSpread = this.cursorSpread();
+        this.flip = null;
+        this.hop = null;
     }
 
     /** Index of the word being read right now (wordsRead counts it as already read). */
@@ -328,8 +343,8 @@ export class ReadingChoreography {
 
     /** Where the fly stands to read the word at a (fractional) word index. */
     private readingSpotAt(wordIndex: number, surface: PageSurface): THREE.Vector3 {
-        const word = wordBoxAtIndex(wordIndex);
-        return standingSpot(word.centerX - HEAD_OFFSET_X, word.centerZ, surface);
+        const word = this.book.wordBoxAtIndex(wordIndex);
+        return standingSpot(word.centerX - word.width / 2 - HEAD_REACH_X, word.centerZ, surface);
     }
 
     /** On foot: walks along the line in step with the reading, and hops to the next line or
@@ -368,7 +383,7 @@ export class ReadingChoreography {
     /** How fast (page units per second) the reading moves along the current line; zero on
      * a line's last word, from where it jumps to the next line instead. */
     private lineGlideSpeed(): number {
-        return this.readingCursor < lineEndIndex(this.readingCursor) ? this.pace * WORD_PITCH_X : 0;
+        return this.pace * this.book.wordPitchAt(this.readingCursor);
     }
 
     /** The watch point level with readingSpot, drifting gently so the fly never freezes
@@ -405,7 +420,7 @@ export class ReadingChoreography {
     /** The reading cursor `seconds` from now at the current pace, kept on its line (the
      * reading jumps to the next line from there). */
     private cursorAfter(seconds: number): number {
-        return Math.min(this.readingCursor + this.pace * seconds, lineEndIndex(this.readingCursor));
+        return Math.min(this.readingCursor + this.pace * seconds, this.book.lineEndIndex(this.readingCursor));
     }
 
     /** Moves along the current hop's arc and derives velocity from the movement. */
@@ -456,8 +471,8 @@ export class ReadingChoreography {
         const headingZ = Math.sin(this.flyHeading);
         const probeX = headingX * PITCH_PROBE_DISTANCE;
         const probeZ = headingZ * PITCH_PROBE_DISTANCE;
-        const surfaceAhead = surface.heightAt(this.flyPosition.x + probeX, this.flyPosition.z + probeZ);
-        const surfaceBehind = surface.heightAt(this.flyPosition.x - probeX, this.flyPosition.z - probeZ);
+        const surfaceAhead = pageHeightAt(surface, this.flyPosition.x + probeX, this.flyPosition.z + probeZ);
+        const surfaceBehind = pageHeightAt(surface, this.flyPosition.x - probeX, this.flyPosition.z - probeZ);
         const surfacePitch = Math.atan2(surfaceAhead - surfaceBehind, 2 * PITCH_PROBE_DISTANCE);
         const forwardSpeed = this.flyVelocity.x * headingX + this.flyVelocity.z * headingZ;
         const flightPitch = this.flyVelocity.y * CLIMB_PITCH_GAIN - forwardSpeed * FORWARD_PITCH_GAIN;
@@ -491,18 +506,19 @@ export class ReadingChoreography {
     /** Lays the highlighter under the word the cursor is on, widening it to the whole line
      * as the pace outruns single words; fades it out while a page turns. */
     private moveHighlight(delta: number, isTurning: boolean, surface: PageSurface): void {
-        const word = wordBoxAtIndex(this.readingCursor);
-        const line = lineBoxAtIndex(this.readingCursor);
+        const word = this.book.wordBoxAtIndex(this.readingCursor);
+        const line = this.book.lineBoxAtIndex(this.readingCursor);
         const centerX = lerp(word.centerX, line.centerX, this.scanAmount);
         this.highlightCenter.set(centerX, surface.heightAt(centerX, word.centerZ), word.centerZ);
         this.highlightWidth = lerp(word.width, line.width, this.scanAmount);
-        this.highlightOpacity = damp(this.highlightOpacity, isTurning ? 0 : 1, HIGHLIGHT_FADE_RATE, delta);
+        const isHidden = isTurning || word.width === 0;
+        this.highlightOpacity = damp(this.highlightOpacity, isHidden ? 0 : 1, HIGHLIGHT_FADE_RATE, delta);
     }
 }
 
 /** A point standing on the page surface at (x, z). */
 function standingSpot(x: number, z: number, surface: PageSurface): THREE.Vector3 {
-    return new THREE.Vector3(x, surface.heightAt(x, z) + STANDING_CLEARANCE, z);
+    return new THREE.Vector3(x, pageHeightAt(surface, x, z) + STANDING_CLEARANCE, z);
 }
 
 /** How long a hop covering `distance` takes. */

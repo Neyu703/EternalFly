@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { SHEET_MAX_Z, SHEET_MIN_Z, SHEET_OUTER_X, assignPageTexture, pageTexture } from "./pageTextures";
+import { SHEET_MAX_Z, SHEET_MIN_Z, SHEET_OUTER_X, assignPageTexture, type PageTextures } from "./pageTextures";
 import type { ReadingChoreography } from "./ReadingChoreography";
 import type { PageSurface } from "./pageSurface";
 import { PageMatchedMaterial } from "./PageMatchedMaterial";
@@ -99,6 +99,10 @@ function layoutSheet(positions: THREE.BufferAttribute, rows: SheetRow[], progres
     positions.needsUpdate = true;
 }
 
+// Keeps the sheet in front of the pages' print (whose own offset is -2) while it lies flat
+// on them, so their text can't show through it.
+const SHEET_DEPTH_OFFSET = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
+
 /** The page being turned: a paper sheet hinged at the spine that curls from the right
  * page over to the left one, printed with the old right page on its front and the next
  * spread's left page on its back. Hidden whenever no page is turning. */
@@ -106,10 +110,12 @@ export function FlippingPage({
     surface,
     choreography,
     pageMaterial,
+    textures,
 }: {
     surface: PageSurface;
     choreography: ReadingChoreography;
     pageMaterial: THREE.MeshStandardMaterial;
+    textures: PageTextures;
 }) {
     const rows = useMemo(() => buildSheetRows(surface), [surface]);
     const geometries = useMemo(() => createSheetGeometries(), []);
@@ -134,8 +140,8 @@ export function FlippingPage({
         sheet.visible = flip !== null;
         if (!flip) return;
 
-        assignPageTexture(frontMesh.material as THREE.MeshStandardMaterial, pageTexture("paper", flip.fromSpread, "right"));
-        assignPageTexture(backMesh.material as THREE.MeshStandardMaterial, pageTexture("paper", flip.fromSpread + 1, "left"));
+        assignPageTexture(frontMesh.material as THREE.MeshStandardMaterial, textures.get("paper", flip.fromSpread, "right"));
+        assignPageTexture(backMesh.material as THREE.MeshStandardMaterial, textures.get("paper", flip.fromSpread + 1, "left"));
         const frontGeometry = frontMesh.geometry;
         layoutSheet(frontGeometry.getAttribute("position") as THREE.BufferAttribute, rows, choreography.flipProgress);
         frontGeometry.computeVertexNormals();
@@ -147,10 +153,10 @@ export function FlippingPage({
     return (
         <group ref={sheetRef} visible={false}>
             <mesh ref={frontRef} geometry={geometries.front}>
-                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.FrontSide} />
+                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.FrontSide} {...SHEET_DEPTH_OFFSET} />
             </mesh>
             <mesh ref={backRef} geometry={geometries.back}>
-                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.BackSide} />
+                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.BackSide} {...SHEET_DEPTH_OFFSET} />
             </mesh>
         </group>
     );

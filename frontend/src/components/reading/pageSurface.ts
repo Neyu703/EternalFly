@@ -16,6 +16,8 @@ const SAMPLE_COUNT_Z = 9;
 const DOWNWARD = new THREE.Vector3(0, -1, 0);
 const WORLD_Z_AXIS = new THREE.Vector3(0, 0, 1);
 const SLOPE_PROBE_DISTANCE = 0.01;
+// Beyond this |x| the model's page drops away (slanted, at places from about 0.31 on).
+const PAGE_LEVEL_EDGE_X = 0.3;
 
 /** Raycasts the book model once on a grid to learn the (curved) page surface, so the fly
  * can walk on it and the text, highlight and turning page can hug it. Works on a detached
@@ -48,13 +50,19 @@ export function samplePageSurface(bookScene: THREE.Object3D): PageSurface {
     };
 }
 
+/** The height of the page as print, highlight and fly see it: level past the page's edge,
+ * so that what reaches out there doesn't drop below the page. */
+export function pageHeightAt(surface: PageSurface, x: number, z: number): number {
+    return surface.heightAt(clamp(x, -PAGE_LEVEL_EDGE_X, PAGE_LEVEL_EDGE_X), z);
+}
+
 /** Lays a flat object (modelled in the XY plane) onto the page at (x, z), lifted by `lift`
  * and tilted to follow the page's slope across the spread. */
 export function placeFlatOnPage(object: THREE.Object3D, surface: PageSurface, x: number, z: number, lift: number): void {
     const slope =
-        (surface.heightAt(x + SLOPE_PROBE_DISTANCE, z) - surface.heightAt(x - SLOPE_PROBE_DISTANCE, z)) /
+        (pageHeightAt(surface, x + SLOPE_PROBE_DISTANCE, z) - pageHeightAt(surface, x - SLOPE_PROBE_DISTANCE, z)) /
         (2 * SLOPE_PROBE_DISTANCE);
-    object.position.set(x, surface.heightAt(x, z) + lift, z);
+    object.position.set(x, pageHeightAt(surface, x, z) + lift, z);
     object.rotation.set(-Math.PI / 2, 0, 0);
     object.rotateOnWorldAxis(WORLD_Z_AXIS, Math.atan(slope));
 }
