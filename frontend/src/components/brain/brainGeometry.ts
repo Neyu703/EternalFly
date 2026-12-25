@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { meshesOf } from "../../utils/scene";
+import { buildContourEdges } from "./contourEdges";
 
 // Only edges where neighbouring faces bend by more than this become lines: each region's
 // real contours instead of every triangle edge (~35k instead of ~150k line segments).
@@ -56,7 +57,7 @@ export function buildBrainRegions(regionsScene: THREE.Object3D): BrainRegionGeom
         surface.computeVertexNormals();
         surface.computeBoundingBox();
 
-        const edges = new THREE.EdgesGeometry(surface, EDGE_THRESHOLD_DEGREES);
+        const edges = buildContourEdges(surface, EDGE_THRESHOLD_DEGREES);
         tagWithRegion(surface, color, regionIndex);
         tagWithRegion(edges, color, regionIndex);
         surfaceParts.push(surface);

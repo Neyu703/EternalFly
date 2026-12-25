@@ -29,7 +29,15 @@
   color: var(--text-primary);
 }
 
+/* The negative margins keep the header as tall as its neighbours' (18px). */
 .button.memory-forget {
-  margin-left: var(--space-2);
+  height: 24px;
+  margin: -3px 0 -3px var(--space-2);
   font-size: var(--font-size-xs);
+}
+
+@media (pointer: coarse) {
+  .button.memory-forget {
+    margin-block: -12px -14px;
+  }
 }

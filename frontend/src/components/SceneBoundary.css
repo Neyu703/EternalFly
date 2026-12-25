@@ -1,0 +1,23 @@
+/* Stands in for a 3D view that couldn't be shown, centred in its stage. */
+.scene-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.scene-fallback-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.scene-fallback-text {
+  max-width: 320px;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}

@@ -22,9 +22,8 @@ const LIVE_METRICS: { metric: MetricDefinition; valueOf: (tick: TickData) => num
  * HISTORY_LENGTH ticks (~4s at the default tick rate). Dopamine and arousal plot against
  * their real fixed 0-10 / 0-100% domain (they're already calibrated to it, see
  * sim/readout.ts), while firing rate auto-scales to its own observed peak since it
- * isn't ceiling-normalized. While isPaused, the backend keeps resending the same frozen
- * tick - history stops accepting new points so the sparklines hold their last real trend
- * instead of flattening out into a repeated-value line. */
+ * isn't ceiling-normalized. While isPaused, history stops accepting new points, so the
+ * sparklines hold their last real trend. */
 export function NeuralActivityChart({ tick, isPaused }: { tick: TickData; isPaused: boolean }) {
   const [histories, setHistories] = useState<number[][]>(() => LIVE_METRICS.map(() => []));
   const [recordedTick, setRecordedTick] = useState<TickData | null>(null);
@@ -61,6 +60,7 @@ function MetricTile({ metric, value, history }: { metric: MetricDefinition; valu
         {metric.unit && <span className="unit-suffix">{metric.unit}</span>}
       </div>
       <Sparkline
+        label={metric.hint}
         history={history}
         maxValue={metric.maxValue}
         color={metric.color}

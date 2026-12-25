@@ -9,6 +9,16 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  container-type: inline-size;
+}
+
+/* A narrow tile puts the hint and the scale on two lines, so neither is cut off. */
+@container (max-width: 180px) {
+  .metric-tile .sparkline-caption {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
 }
 
 .metric-tile-header {

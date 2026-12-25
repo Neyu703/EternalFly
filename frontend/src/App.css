@@ -56,15 +56,25 @@
   cursor: grabbing;
 }
 
-.stage-caption {
+/* Caption and hint share one row, so long texts wrap instead of running into each other. */
+.stage-caption-bar {
   position: absolute;
   top: var(--space-3);
+  right: var(--space-4);
   left: var(--space-4);
   z-index: 1;
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+
+.stage-caption {
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  pointer-events: none;
+  min-width: 0;
 }
 
 .stage-caption-subtitle {
@@ -73,15 +83,12 @@
 }
 
 .stage-hint {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-4);
-  z-index: 1;
+  margin-left: auto;
+  text-align: right;
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   opacity: 0;
   transition: opacity var(--transition-fast);
-  pointer-events: none;
 }
 
 .stage-panel:hover .stage-hint {
@@ -144,29 +151,9 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.hud-connecting {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  height: 100%;
-  padding: 0 var(--space-3);
-}
-
-.hud-connecting-title {
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-}
-
-.hud-connecting-hint {
-  margin-top: 2px;
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-}
-
 .credits {
   margin: 0;
   font-size: 0.6875rem;
-  opacity: 0.6;
+  color: var(--text-muted);
   text-align: center;
 }

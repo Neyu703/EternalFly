@@ -32,13 +32,15 @@ export class LifNetwork {
   }
 
   private propagateSpikes(): void {
-    const { columnStarts, targets, weights, config } = this.connectome;
-    const input = this.synapticInput;
-    input.fill(0);
-    for (let spike = 0; spike < this.spikeCount; spike++) {
-      const source = this.spiked[spike];
-      for (let entry = columnStarts[source]; entry < columnStarts[source + 1]; entry++) {
-        input[targets[entry]] += weights[entry] * config.weightScale;
+    const { columnStarts, targets, weights } = this.connectome;
+    const { weightScale } = this.connectome.config;
+    const { spiked, spikeCount, synapticInput } = this;
+    synapticInput.fill(0);
+    for (let spike = 0; spike < spikeCount; spike++) {
+      const source = spiked[spike];
+      const end = columnStarts[source + 1];
+      for (let entry = columnStarts[source]; entry < end; entry++) {
+        synapticInput[targets[entry]] += weights[entry] * weightScale;
       }
     }
   }
@@ -47,21 +49,27 @@ export class LifNetwork {
     const { membraneTimeConstantMs, dtMs, spikeThreshold, resetPotential, refractoryPeriodMs } = this.connectome.config;
     const decay = dtMs / membraneTimeConstantMs;
     const { potential, refractory, synapticInput, externalInput, spiked, spikes } = this;
+    const neuronCount = potential.length;
+    // Only last step's spikes are set, so clearing through that list is enough.
+    for (let spike = 0; spike < this.spikeCount; spike++) spikes[spiked[spike]] = 0;
     let count = 0;
-    for (let neuron = 0; neuron < potential.length; neuron++) {
-      spikes[neuron] = 0;
-      if (refractory[neuron] > 0) {
+    for (let neuron = 0; neuron < neuronCount; neuron++) {
+      const remaining = refractory[neuron];
+      if (remaining > 0) {
         potential[neuron] = resetPotential;
-        refractory[neuron] = Math.max(0, refractory[neuron] - dtMs);
+        refractory[neuron] = remaining > dtMs ? remaining - dtMs : 0;
         continue;
       }
-      const totalInput = synapticInput[neuron] + externalInput[neuron];
-      potential[neuron] += decay * (totalInput - potential[neuron]);
-      if (potential[neuron] >= spikeThreshold) {
+      const previous = potential[neuron];
+      // Compared at the precision it is stored with, or the threshold would act differently.
+      const next = Math.fround(previous + decay * (synapticInput[neuron] + externalInput[neuron] - previous));
+      if (next >= spikeThreshold) {
         potential[neuron] = resetPotential;
         refractory[neuron] = refractoryPeriodMs;
         spikes[neuron] = 1;
         spiked[count++] = neuron;
+      } else {
+        potential[neuron] = next;
       }
     }
     this.spikeCount = count;

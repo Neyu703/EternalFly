@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { TickData } from "../types";
 import { formatDecimal, formatFiringRate, formatPercent } from "../utils/format";
 import { appendCapped } from "../utils/array";
@@ -85,13 +85,7 @@ export function LiveLogPanel({ tick }: { tick: TickData }) {
             </thead>
             <tbody>
               {logLines.map((line) => (
-                <tr key={line.lineNumber}>
-                  <td className="live-log-word">{line.word}</td>
-                  <td>{formatDecimal(line.rating0To10, 2)}</td>
-                  <td>{formatFiringRate(line.regionActivity.approach ?? 0)}</td>
-                  <td>{formatFiringRate(line.regionActivity.avoidance ?? 0)}</td>
-                  <td>{formatPercent(arousalOf(line.regionActivity))}</td>
-                </tr>
+                <LogRow key={line.lineNumber} line={line} />
               ))}
             </tbody>
           </table>
@@ -100,3 +94,16 @@ export function LiveLogPanel({ tick }: { tick: TickData }) {
     </section>
   );
 }
+
+/** One logged word. Memoised: a line never changes, and the panel renders on every tick. */
+const LogRow = memo(function LogRow({ line }: { line: LogLine }) {
+  return (
+    <tr>
+      <td className="live-log-word">{line.word}</td>
+      <td>{formatDecimal(line.rating0To10, 2)}</td>
+      <td>{formatFiringRate(line.regionActivity.approach ?? 0)}</td>
+      <td>{formatFiringRate(line.regionActivity.avoidance ?? 0)}</td>
+      <td>{formatPercent(arousalOf(line.regionActivity))}</td>
+    </tr>
+  );
+});

@@ -6,6 +6,9 @@ const SMALLEST_SHOWN_RATE_HZ = 0.1;
 const WHOLE_HERTZ_FROM = 10;
 const INTEGER_FORMAT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
+// One formatter per digit count: building one per value (toLocaleString) is slow.
+const DECIMAL_FORMATS = new Map<number, Intl.NumberFormat>();
+
 /** Formats a 0..1 fraction as a whole-number percent string, e.g. 0.42 -> "42%". */
 export function formatPercent(fraction: number): string {
   return PERCENT_FORMAT.format(fraction);
@@ -26,8 +29,13 @@ export function formatInteger(value: number): string {
 
 /** Formats a number with a fixed count of decimals, e.g. (5.25, 1) -> "5.3". */
 export function formatDecimal(value: number, fractionDigits: number): string {
-  return value.toLocaleString(LOCALE, {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
+  let format = DECIMAL_FORMATS.get(fractionDigits);
+  if (!format) {
+    format = new Intl.NumberFormat(LOCALE, {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    });
+    DECIMAL_FORMATS.set(fractionDigits, format);
+  }
+  return format.format(value);
 }

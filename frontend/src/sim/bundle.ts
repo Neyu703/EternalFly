@@ -72,7 +72,10 @@ export async function downloadBundle(
   url: string,
   onProgress: (loadedBytes: number, totalBytes: number) => void,
 ): Promise<ArrayBuffer> {
-  const response = await fetch(url);
+  const interrupted = (cause: unknown): never => {
+    throw new Error("The connectome download was interrupted. Check your connection.", { cause });
+  };
+  const response = await fetch(url).catch(interrupted);
   if (!response.ok || !response.body) throw new Error(`Connectome download failed (${response.status})`);
   const totalBytes = Number(response.headers.get("content-length") ?? 0);
   let loadedBytes = 0;
@@ -83,5 +86,6 @@ export async function downloadBundle(
       controller.enqueue(chunk);
     },
   });
-  return new Response(response.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const body = response.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"));
+  return new Response(body).arrayBuffer().catch(interrupted);
 }
