@@ -1,32 +1,46 @@
-name: Tidy pull request texts
+name: Tidy GitHub texts
 
-# The cloud's GitHub access appends a footer to a pull request text on every save. This removes it again.
-# Edits made with GITHUB_TOKEN start no new run, so this cannot loop.
+# The cloud's GitHub access appends a footer to issue, pull request and comment texts on every save.
+# This removes it again. Edits made with GITHUB_TOKEN start no new run, so this cannot loop.
 on:
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it in public repositories. Own branches get a write token this way too.
+  pull_request:
     types: [opened, edited, reopened, closed]
+  issues:
+    types: [opened, edited, reopened, closed]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
   workflow_dispatch:
 
 permissions:
+  issues: write
   pull-requests: write
 
 concurrency:
-  group: tidy-${{ github.event.pull_request.number || 'all' }}
+  # One group per text, so that a run for a comment never cancels the one for its issue
+  group: tidy-${{ github.event.comment.id || github.event.issue.number || github.event.pull_request.number || 'all' }}
 
 jobs:
   tidy:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == github.repository_owner
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.comment.user.login || github.event.issue.user.login || github.event.pull_request.user.login) == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      # No checkout: nothing from the pull request is ever run, its text is only read through the API.
+      # No checkout: nothing from an issue or pull request is ever run, its text is only read through the API.
       - name: Remove footer lines
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          COMMENT: ${{ github.event.comment.id }}
         run: |
           cat > "$RUNNER_TEMP/tidy.mjs" <<'SCRIPT'
-          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER, GITHUB_TOKEN, NUMBER } = process.env;
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER, GITHUB_TOKEN } = process.env;
+          const { EVENT, NUMBER, COMMENT } = process.env;
 
           // Whole lines only, so a text about the tool itself keeps its content.
           const FOOTER =
@@ -58,17 +72,42 @@ jobs:
             return response.json();
           };
 
-          const pulls = NUMBER ? [await api(`pulls/${NUMBER}`)] : [];
-          for (let page = 1, count = 100; !NUMBER && count === 100; page += 1) {
-            const batch = await api(`pulls?state=all&per_page=100&page=${page}`);
-            count = batch.length;
-            pulls.push(...batch.filter((pull) => pull.user?.login === GITHUB_REPOSITORY_OWNER));
-          }
-          for (const { number, body } of pulls) {
-            const clean = tidy(body ?? '');
-            if (clean === (body ?? '')) continue;
-            await api(`pulls/${number}`, { method: 'PATCH', body: JSON.stringify({ body: clean }) });
-            console.log(`tidied #${number}`);
+          const all = async (path) => {
+            const items = [];
+            for (let page = 1, count = 100; count === 100; page += 1) {
+              const batch = await api(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+              count = batch.length;
+              items.push(...batch);
+            }
+            return items;
+          };
+
+          const clean = async (path, { body, user }, method = 'PATCH') => {
+            if (user?.login !== GITHUB_REPOSITORY_OWNER) return;
+            const next = tidy(body ?? '');
+            if (next === (body ?? '')) return;
+            await api(path, { method, body: JSON.stringify({ body: next }) });
+            console.log(`tidied ${path}`);
+          };
+
+          // Pull requests are issues too, so the issue path covers the text of both.
+          const COMMENTS = { issue_comment: 'issues/comments', pull_request_review_comment: 'pulls/comments' };
+          if (EVENT in COMMENTS) {
+            const path = `${COMMENTS[EVENT]}/${COMMENT}`;
+            await clean(path, await api(path));
+          } else if (NUMBER) {
+            await clean(`issues/${NUMBER}`, await api(`issues/${NUMBER}`));
+          } else {
+            const issues = await all('issues?state=all');
+            for (const issue of issues) await clean(`issues/${issue.number}`, issue);
+            for (const base of Object.values(COMMENTS)) {
+              for (const comment of await all(base)) await clean(`${base}/${comment.id}`, comment);
+            }
+            for (const { number } of issues.filter((issue) => issue.pull_request)) {
+              for (const review of await all(`pulls/${number}/reviews`)) {
+                if (review.body) await clean(`pulls/${number}/reviews/${review.id}`, review, 'PUT');
+              }
+            }
           }
           SCRIPT
           node "$RUNNER_TEMP/tidy.mjs"
