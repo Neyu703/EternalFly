@@ -4,6 +4,8 @@ import { formatDecimal, formatFiringRate, formatInteger, formatPercent } from ".
  * (the live brain panel and the end-of-book overview). */
 export type MetricDefinition = {
     label: string;
+    /** A few words saying what the number stands for, shown under it in the live tiles. */
+    hint: string;
     description: string;
     color: string;
     /** Fixed chart ceiling; undefined auto-scales to the history's own peak. */
@@ -19,6 +21,7 @@ const DOPAMINE_SCALE_MAX = 10;
 
 export const DOPAMINE_METRIC: MetricDefinition = {
     label: "Dopamine",
+    hint: "Likes the book",
     description: `How much the fly likes the book (0–${DOPAMINE_SCALE_MAX})`,
     color: "#bf8800",
     maxValue: DOPAMINE_SCALE_MAX,
@@ -29,6 +32,7 @@ export const DOPAMINE_METRIC: MetricDefinition = {
 
 export const AROUSAL_METRIC: MetricDefinition = {
     label: "Arousal",
+    hint: "Excitement",
     description: "Activity of the octopaminergic arousal neurons",
     color: "#d14186",
     maxValue: 1,
@@ -37,6 +41,7 @@ export const AROUSAL_METRIC: MetricDefinition = {
 
 export const FIRING_RATE_METRIC: MetricDefinition = {
     label: "Firing rate",
+    hint: "All neurons",
     description: "Mean firing rate of all simulated neurons",
     color: "#439ccc",
     formatValue: formatFiringRate,

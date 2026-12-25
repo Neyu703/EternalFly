@@ -1,3 +1,10 @@
+/* As tall as the other cards' headers. */
+.playback > .overline {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+}
+
 .playback-toggle {
   width: 100%;
   height: 34px;

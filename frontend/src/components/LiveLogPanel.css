@@ -24,7 +24,8 @@
   top: 0;
   z-index: 1;
   padding: 0 0 var(--space-1);
-  background: var(--surface-2);
+  /* A hairline drawn as background, as a collapsed table's borders don't stick with it. */
+  background: linear-gradient(var(--border-default), var(--border-default)) bottom / 100% 1px no-repeat var(--surface-2);
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-muted);

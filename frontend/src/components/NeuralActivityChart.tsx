@@ -60,6 +60,7 @@ function MetricTile({ metric, value, history }: { metric: MetricDefinition; valu
         {metric.unit && <span className="unit-suffix">{metric.unit}</span>}
       </div>
       <Sparkline
+        label={metric.hint}
         history={history}
         maxValue={metric.maxValue}
         color={metric.color}

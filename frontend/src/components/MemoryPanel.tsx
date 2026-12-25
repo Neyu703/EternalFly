@@ -33,7 +33,7 @@ export function MemoryPanel({
         <dt>Scene</dt>
         <dd>{formatFeeling(memory.sceneMood)}</dd>
         <dt>This word</dt>
-        <dd className="truncate">{currentWord ? `${currentWord} ${formatFeeling(learnedFeeling)}` : "—"}</dd>
+        <dd className="truncate">{currentWord ? `“${currentWord}” · ${formatFeeling(learnedFeeling)}` : "—"}</dd>
         <dt>Likes</dt>
         <dd className="truncate">{wordList(memory.favourites)}</dd>
         <dt>Dreads</dt>

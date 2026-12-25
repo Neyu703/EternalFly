@@ -20,15 +20,15 @@ type ReadingInput = { wordsRead: number; isPaused: boolean; arousal: number };
  * bounded zoom, so the scene can't be panned or zoomed out of view. */
 export function FlyBookScene({ isShown, ...readingInput }: ReadingInput & { isShown: boolean }) {
   return (
-    <Canvas camera={{ position: [0, 0.71, 1.34], fov: 50 }} frameloop={isShown ? "always" : "never"}>
+    <Canvas camera={{ position: [0, 0.46, 1.17], fov: 50 }} frameloop={isShown ? "always" : "never"}>
       <FitWidth fov={50} minAspect={1.1} />
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[2, 3, 2]} intensity={1.8} />
-      <directionalLight position={[-2, -1, -2]} intensity={0.4} />
+      <ambientLight intensity={1.8} />
+      <directionalLight position={[2, 3, 2]} intensity={2.6} />
+      <directionalLight position={[-2, -1, -2]} intensity={0.6} />
       <group position={[0, -0.3, 0.5]} scale={0.8}>
         <ReadingStage {...readingInput} />
       </group>
-      <OrbitControls target={[0, -0.3, 0.4]} enablePan={false} minDistance={0.8} maxDistance={3.5} />
+      <OrbitControls target={[0, -0.37, 0.4]} enablePan={false} minDistance={0.8} maxDistance={3.5} />
     </Canvas>
   );
 }

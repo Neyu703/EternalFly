@@ -110,12 +110,12 @@ const SURFACE_FRAGMENT_SHADER = /* glsl */ `
     // RESTING_GLOW_SHARE of its full glow.
     const float RIM_SHARPNESS = 2.0;
     const float BASE_GLOW = 0.003;
-    const float RIM_GLOW = 0.05;
+    const float RIM_GLOW = 0.04;
     const float RESTING_GLOW_SHARE = 0.25;
     const float HOVER_GLOW = 0.05;
     const float HOVER_RIM_GLOW = 0.3;
     const float FLASH_GLOW = 0.01;
-    const float FLASH_RIM_GLOW = 0.2;
+    const float FLASH_RIM_GLOW = 0.14;
 
     void main() {
         // Faces seen edge-on glow, faces seen head-on stay see-through.
@@ -132,10 +132,10 @@ const EDGE_FRAGMENT_SHADER = /* glsl */ `
     ${REGION_VARYINGS}
     ${REGION_SHADING}
 
-    const float BASE_GLOW = 0.01;
-    const float ACTIVITY_GLOW = 0.05;
+    const float BASE_GLOW = 0.008;
+    const float ACTIVITY_GLOW = 0.026;
     const float HOVER_GLOW = 0.4;
-    const float FLASH_GLOW = 0.35;
+    const float FLASH_GLOW = 0.2;
 
     void main() {
         float glow = BASE_GLOW + ACTIVITY_GLOW * vActivity + HOVER_GLOW * vHover;

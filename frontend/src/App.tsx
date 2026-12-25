@@ -92,7 +92,7 @@ function App() {
 
       <main className="stage">
         <section className="stage-panel stage-panel--reader" aria-label="Reader">
-          <StageCaption title="Reader" subtitle="Drosophila melanogaster" hint={isTouch ? "Drag to rotate · Pinch to zoom" : "Drag to rotate · Scroll to zoom"} />
+          <StageCaption title="Reader" subtitle="Every word is fed to the simulated brain as input current" hint={isTouch ? "Drag to rotate · Pinch to zoom" : "Drag to rotate · Scroll to zoom"} />
           <div className="stage-canvas">
             <SceneBoundary modelUrls={READER_MODEL_URLS}>
               <FlyBookScene
@@ -119,7 +119,7 @@ function App() {
         <section className="stage-panel stage-panel--brain" aria-label="Brain">
           <StageCaption
             title="Brain"
-            subtitle="Real FlyWire connectome · ≈ 139,000 neurons"
+            subtitle="≈ 139,000 neurons wired as mapped by FlyWire · brighter regions fire more"
             hint={isTouch ? "Tap a region for details · Drag to rotate" : "Click a region for details · Drag to rotate"}
           />
           <div className="stage-canvas">
@@ -177,7 +177,7 @@ function App() {
 /** Top-left label of a 3D stage, plus a hover hint on how to interact with it. */
 function StageCaption({ title, subtitle, hint }: { title: string; subtitle: string; hint: string }) {
   return (
-    <>
+    <div className="stage-caption-bar">
       <div className="stage-caption">
         <span className="overline">{title}</span>
         <span className="stage-caption-subtitle">{subtitle}</span>
@@ -185,7 +185,7 @@ function StageCaption({ title, subtitle, hint }: { title: string; subtitle: stri
       <span className="stage-hint" aria-hidden="true">
         {hint}
       </span>
-    </>
+    </div>
   );
 }
 

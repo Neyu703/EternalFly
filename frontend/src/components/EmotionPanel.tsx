@@ -20,7 +20,7 @@ export function EmotionPanel({ emotions }: { emotions: Record<string, number> })
                 {dominantEmotion && (
                     <span className="card-meta emotion-panel-dominant">
                         <Swatch color={EMOTION_DEFINITIONS[dominantEmotion].color} />
-                        {EMOTION_DEFINITIONS[dominantEmotion].label} dominates
+                        Strongest: {EMOTION_DEFINITIONS[dominantEmotion].label}
                     </span>
                 )}
             </div>
