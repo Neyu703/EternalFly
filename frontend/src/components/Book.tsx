@@ -5,6 +5,7 @@ import { PageText } from "./reading/PageText";
 import { FlippingPage } from "./reading/FlippingPage";
 import type { PageSurface } from "./reading/pageSurface";
 import type { ReadingChoreography } from "./reading/ReadingChoreography";
+import type { PageTextures } from "./reading/pageTextures";
 import { meshesOf } from "../utils/scene";
 
 export const BOOK_MODEL_URL = `${import.meta.env.BASE_URL}models/open-book.glb`;
@@ -22,17 +23,19 @@ export function Book({
   bookScene,
   surface,
   choreography,
+  textures,
 }: {
   bookScene: THREE.Object3D;
   surface: PageSurface;
   choreography: ReadingChoreography;
+  textures: PageTextures;
 }) {
   const pageMaterial = useMemo(() => findPageMaterial(bookScene), [bookScene]);
   return (
     <>
       <primitive object={bookScene} />
-      <PageText surface={surface} choreography={choreography} pageMaterial={pageMaterial} />
-      <FlippingPage surface={surface} choreography={choreography} pageMaterial={pageMaterial} />
+      <PageText surface={surface} choreography={choreography} pageMaterial={pageMaterial} textures={textures} />
+      <FlippingPage surface={surface} choreography={choreography} pageMaterial={pageMaterial} textures={textures} />
     </>
   );
 }

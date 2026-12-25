@@ -5,7 +5,7 @@ import { BookMemory } from "./memory.ts";
 import { bookKeyOf, loadMemory, saveMemory } from "./memoryStore.ts";
 import type { AutoplayMode, WorkerRequest, WorkerResponse } from "./protocol.ts";
 import { ReadingSession } from "./session.ts";
-import { parseLexicon, tokenizeText } from "./text.ts";
+import { parseLexicon, splitWords, tokenizeText, tokensOf } from "./text.ts";
 // Herman Melville, public domain: the book the fly reads until another one is loaded.
 import bookText from "./moby-dick.txt?raw";
 import lexiconText from "./vader_lexicon.txt?raw";
@@ -49,12 +49,14 @@ function save(): Promise<void> {
   return session ? saveMemory(bookKey, session.memoryData) : Promise.resolve();
 }
 
-async function openBook(activeSession: ReadingSession, tokens: string[]): Promise<void> {
+async function openBook(activeSession: ReadingSession, text: string): Promise<void> {
+  const tokens = tokenizeText(text);
   await save();
   const key = bookKeyOf(tokens);
   const memory = new BookMemory(await loadMemory(key));
   activeSession.loadTokens(tokens, memory);
   bookKey = key;
+  send({ type: "book", text });
 }
 
 async function start(bundleUrl: string): Promise<void> {
@@ -62,7 +64,8 @@ async function start(bundleUrl: string): Promise<void> {
     send({ type: "progress", loadedBytes, totalBytes }),
   );
   const connectome = parseBundle(buffer);
-  const tokens = tokenizeText(bookText);
+  const words = splitWords(bookText);
+  const tokens = tokensOf(words);
   bookKey = bookKeyOf(tokens);
   session = new ReadingSession({
     connectome,
@@ -70,6 +73,7 @@ async function start(bundleUrl: string): Promise<void> {
     lexicon: parseLexicon(lexiconText),
     memory: new BookMemory(await loadMemory(bookKey)),
   });
+  send({ type: "book", text: words.join("\n") });
   setInterval(() => void save(), SAVE_INTERVAL_MS);
   pendingRequests.splice(0).forEach(handle);
   runTick(session, connectome.config.tickIntervalSeconds * 1000);
@@ -97,7 +101,7 @@ function handle(request: WorkerRequest): void {
     void save();
   } else {
     const activeSession = session;
-    bookLoading = bookLoading.then(() => openBook(activeSession, request.tokens));
+    bookLoading = bookLoading.then(() => openBook(activeSession, request.text));
   }
 }
 

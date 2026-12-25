@@ -50,7 +50,7 @@ function isFromControl(event: KeyboardEvent): boolean {
  * (rather than PlaybackControls) so both the play/pause button and the brain stage's
  * sparklines - which freeze while paused - agree on it. */
 function App() {
-  const { tick, progress, errorMessage, sendControlMessage, retry } = useSimulation();
+  const { tick, words, progress, errorMessage, sendControlMessage, retry } = useSimulation();
   const hasFailed = errorMessage !== "";
   const isCompact = useMediaQuery(COMPACT_QUERY);
   const isTouch = useMediaQuery("(pointer: coarse)");
@@ -96,6 +96,7 @@ function App() {
           <div className="stage-canvas">
             <SceneBoundary modelUrls={READER_MODEL_URLS}>
               <FlyBookScene
+                words={words}
                 wordsRead={tick?.wordsRead ?? 0}
                 isPaused={isSimulationFrozen}
                 arousal={tick ? arousalOf(tick.regionActivity) : 0}

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { LINE_SPACING_Z, type PageSide } from "./readingLayout";
-import { assignPageTexture, inkRegion, pageTexture } from "./pageTextures";
-import { placeFlatOnPage, type PageSurface } from "./pageSurface";
+import { assignPageTexture, inkRegion, type PageTextures } from "./pageTextures";
+import { pageHeightAt, placeFlatOnPage, type PageSurface } from "./pageSurface";
 import type { ReadingChoreography } from "./ReadingChoreography";
 import { PageMatchedMaterial } from "./PageMatchedMaterial";
 import { lerp } from "../../utils/math";
@@ -11,9 +11,9 @@ import { gridTriangleIndices } from "../../utils/scene";
 
 const OVERLAY_LIFT = 0.0015;
 const HIGHLIGHT_LIFT = 0.0008;
-const HIGHLIGHT_PADDING_X = 0.014;
+const HIGHLIGHT_PADDING_X = 0.003;
 const HIGHLIGHT_DEPTH = LINE_SPACING_Z * 0.72;
-const HIGHLIGHT_MAX_OPACITY = 0.5;
+const HIGHLIGHT_MAX_OPACITY = 0.8;
 const OVERLAY_COLUMNS = 24;
 const OVERLAY_ROWS = 10;
 
@@ -29,7 +29,7 @@ function buildInkOverlayGeometry(surface: PageSurface, side: PageSide): THREE.Bu
         for (let column = 0; column <= OVERLAY_COLUMNS; column += 1) {
             const columnFraction = column / OVERLAY_COLUMNS;
             const x = lerp(region.minX, region.maxX, columnFraction);
-            positions.push(x, surface.heightAt(x, z) + OVERLAY_LIFT, z);
+            positions.push(x, pageHeightAt(surface, x, z) + OVERLAY_LIFT, z);
             uvs.push(columnFraction, 1 - rowFraction);
         }
     }
@@ -52,10 +52,12 @@ export function PageText({
     surface,
     choreography,
     pageMaterial,
+    textures,
 }: {
     surface: PageSurface;
     choreography: ReadingChoreography;
     pageMaterial: THREE.MeshStandardMaterial;
+    textures: PageTextures;
 }) {
     return (
         <>
@@ -64,12 +66,14 @@ export function PageText({
                 side="left"
                 surface={surface}
                 pageMaterial={pageMaterial}
+                textures={textures}
                 spreadOf={() => choreography.displayedSpread}
             />
             <InkPage
                 side="right"
                 surface={surface}
                 pageMaterial={pageMaterial}
+                textures={textures}
                 spreadOf={() => rightPageSpread(choreography)}
             />
         </>
@@ -82,11 +86,13 @@ function InkPage({
     side,
     surface,
     pageMaterial,
+    textures,
     spreadOf,
 }: {
     side: PageSide;
     surface: PageSurface;
     pageMaterial: THREE.MeshStandardMaterial;
+    textures: PageTextures;
     spreadOf: () => number;
 }) {
     const geometry = useMemo(() => buildInkOverlayGeometry(surface, side), [surface, side]);
@@ -95,7 +101,7 @@ function InkPage({
 
     useFrame(() => {
         const mesh = meshRef.current;
-        if (mesh) assignPageTexture(mesh.material as THREE.MeshStandardMaterial, pageTexture("ink", spreadOf(), side));
+        if (mesh) assignPageTexture(mesh.material as THREE.MeshStandardMaterial, textures.get("ink", spreadOf(), side));
     });
 
     return (

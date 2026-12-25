@@ -13,12 +13,15 @@ export type ControlMessage =
 
 export type WorkerRequest =
   | { type: "init"; bundleUrl: string }
-  | { type: "load_tokens"; tokens: string[] }
+  // The book's words as printed, one per line (one string is far cheaper to copy than 200k).
+  | { type: "load_book"; text: string }
   | { type: "restart" }
   | ControlMessage;
 
 export type WorkerResponse =
   | { type: "progress"; loadedBytes: number; totalBytes: number }
   | { type: "tick"; tick: TickData }
+  // The words of the book being read, one per line; sent before its first tick.
+  | { type: "book"; text: string }
   | { type: "shuffle_requested" }
   | { type: "error"; message: string };

@@ -19,7 +19,7 @@ function startWorker(): Worker {
 }
 
 export function sendToSimulation(request: WorkerRequest): void {
-  if (request.type === "load_tokens") lastBookRequest = request;
+  if (request.type === "load_book") lastBookRequest = request;
   worker ??= startWorker();
   worker.postMessage(request);
 }

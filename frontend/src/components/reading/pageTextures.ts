@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { createCanvas2D } from "../../utils/scene";
 import {
+    FONT_SIZE,
     LINES_PER_PAGE,
     PAGE_OUTER_X,
     TEXT_OUTER_X,
     TEXT_TOP_Z,
     TEXT_WIDTH_X,
-    WORD_DEPTH_Z,
-    lineWordBoxes,
     textStartX,
+    type BookLayout,
+    type MeasureText,
     type PageSide,
 } from "./readingLayout";
 
@@ -24,26 +25,35 @@ export const SHEET_MIN_Z = -0.285;
 export const SHEET_MAX_Z = 0.285;
 
 const PAGE_NUMBER_Z = 0.262;
-const PAGE_NUMBER_FONT_SIZE = 0.024;
+const PAGE_NUMBER_FONT_SIZE = 0.014;
+const PAGE_FONT_FAMILY = 'Georgia, "Times New Roman", serif';
+// Room for glyphs that reach a little past their measured width.
+const INK_MARGIN_X = 0.004;
 // The ink region reaches a little above the text block and below the page number, so
 // neither is cut off at the texture's edge.
 const INK_MARGIN_TOP_Z = 0.01;
 const INK_MARGIN_BOTTOM_Z = 0.02;
 // Keeps the words crisp on the pages' slanted view.
-const TEXTURE_ANISOTROPY = 4;
-const PIXELS_PER_UNIT = 1800;
-const INK_COLOR = "rgba(52, 42, 34, 0.68)";
-const WORD_CORNER_RADIUS_PX = 5;
-const TEXTURE_CACHE_LIMIT = 16;
+const TEXTURE_ANISOTROPY = 8;
+const PIXELS_PER_UNIT = 2000;
+const INK_COLOR = "#2b2018";
+const TEXTURE_CACHE_LIMIT = 12;
+// Text is measured at this size and scaled from there.
+const MEASURE_FONT_PX = 100;
 
-const textureCache = new Map<string, THREE.CanvasTexture>();
+/** Measures text as the pages print it. */
+export function measurePageText(): MeasureText {
+    const { context } = createCanvas2D(1, 1);
+    context.font = `${MEASURE_FONT_PX}px ${PAGE_FONT_FAMILY}`;
+    return (text) => context.measureText(text).width / MEASURE_FONT_PX;
+}
 
 /** The area an "ink" texture spans: the text block plus the page-number line below it. */
 export function inkRegion(side: PageSide): PageRegion {
-    const minX = textStartX(side);
+    const minX = textStartX(side) - INK_MARGIN_X;
     return {
         minX,
-        maxX: minX + TEXT_WIDTH_X,
+        maxX: minX + TEXT_WIDTH_X + 2 * INK_MARGIN_X,
         minZ: TEXT_TOP_Z - INK_MARGIN_TOP_Z,
         maxZ: PAGE_NUMBER_Z + INK_MARGIN_BOTTOM_Z,
     };
@@ -56,25 +66,41 @@ export function paperRegion(side: PageSide): PageRegion {
         : { minX: 0, maxX: SHEET_OUTER_X, minZ: SHEET_MIN_Z, maxZ: SHEET_MAX_Z };
 }
 
-/** The texture for one page of one spread, drawn once and kept in a small LRU cache
- * (evicted textures are disposed, so long reading sessions don't accumulate GPU memory). */
-export function pageTexture(kind: TextureKind, spreadIndex: number, side: PageSide): THREE.CanvasTexture {
-    const key = `${kind}:${spreadIndex}:${side}`;
-    const cachedTexture = textureCache.get(key);
-    if (cachedTexture) {
-        textureCache.delete(key);
-        textureCache.set(key, cachedTexture);
-        return cachedTexture;
+/** One book's page textures: drawn once each and kept in a small LRU cache (evicted
+ * textures are disposed, so long reading sessions don't accumulate GPU memory). Each book
+ * has its own, so a new book never shows old pages. */
+export class PageTextures {
+    private readonly layout: BookLayout;
+    private readonly cache = new Map<string, THREE.CanvasTexture>();
+
+    constructor(layout: BookLayout) {
+        this.layout = layout;
     }
 
-    const texture = drawPageTexture(kind, spreadIndex, side);
-    textureCache.set(key, texture);
-    if (textureCache.size > TEXTURE_CACHE_LIMIT) {
-        const oldestKey = textureCache.keys().next().value as string;
-        textureCache.get(oldestKey)?.dispose();
-        textureCache.delete(oldestKey);
+    /** The texture for one page of one spread. */
+    get(kind: TextureKind, spreadIndex: number, side: PageSide): THREE.CanvasTexture {
+        const key = `${kind}:${spreadIndex}:${side}`;
+        const cachedTexture = this.cache.get(key);
+        if (cachedTexture) {
+            this.cache.delete(key);
+            this.cache.set(key, cachedTexture);
+            return cachedTexture;
+        }
+
+        const texture = drawPageTexture(this.layout, kind, spreadIndex, side);
+        this.cache.set(key, texture);
+        if (this.cache.size > TEXTURE_CACHE_LIMIT) {
+            const oldestKey = this.cache.keys().next().value as string;
+            this.cache.get(oldestKey)?.dispose();
+            this.cache.delete(oldestKey);
+        }
+        return texture;
     }
-    return texture;
+
+    dispose(): void {
+        this.cache.forEach((texture) => texture.dispose());
+        this.cache.clear();
+    }
 }
 
 /** Puts texture on material, recompiling only when it actually changed. */
@@ -84,8 +110,8 @@ export function assignPageTexture(material: THREE.MeshStandardMaterial, texture:
     material.needsUpdate = true;
 }
 
-/** Draws a page's words (as rounded ink blocks) and its page number onto a canvas. */
-function drawPageTexture(kind: TextureKind, spreadIndex: number, side: PageSide): THREE.CanvasTexture {
+/** Draws a page's words and its page number onto a canvas. */
+function drawPageTexture(layout: BookLayout, kind: TextureKind, spreadIndex: number, side: PageSide): THREE.CanvasTexture {
     const region = kind === "ink" ? inkRegion(side) : paperRegion(side);
     const { canvas, context } = createCanvas2D(
         Math.round((region.maxX - region.minX) * PIXELS_PER_UNIT),
@@ -96,7 +122,8 @@ function drawPageTexture(kind: TextureKind, spreadIndex: number, side: PageSide)
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
     }
-    drawWordBlocks(context, region, spreadIndex, side);
+    context.fillStyle = INK_COLOR;
+    drawWords(context, region, layout, spreadIndex, side);
     drawPageNumber(context, region, spreadIndex, side);
 
     const texture = new THREE.CanvasTexture(canvas);
@@ -105,20 +132,26 @@ function drawPageTexture(kind: TextureKind, spreadIndex: number, side: PageSide)
     return texture;
 }
 
-/** Draws every word of the page as a rounded ink block, positioned relative to region. */
-function drawWordBlocks(context: CanvasRenderingContext2D, region: PageRegion, spreadIndex: number, side: PageSide): void {
-    context.fillStyle = INK_COLOR;
+/** Prints every word of the page where the layout puts it, positioned relative to region. */
+function drawWords(
+    context: CanvasRenderingContext2D,
+    region: PageRegion,
+    layout: BookLayout,
+    spreadIndex: number,
+    side: PageSide,
+): void {
+    context.font = `${FONT_SIZE * PIXELS_PER_UNIT}px ${PAGE_FONT_FAMILY}`;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
     for (let lineIndex = 0; lineIndex < LINES_PER_PAGE; lineIndex += 1) {
-        for (const box of lineWordBoxes(spreadIndex, side, lineIndex)) {
-            context.beginPath();
-            context.roundRect(
-                (box.centerX - box.width / 2 - region.minX) * PIXELS_PER_UNIT,
-                (box.centerZ - WORD_DEPTH_Z / 2 - region.minZ) * PIXELS_PER_UNIT,
-                box.width * PIXELS_PER_UNIT,
-                WORD_DEPTH_Z * PIXELS_PER_UNIT,
-                WORD_CORNER_RADIUS_PX,
+        for (const word of layout.lineWords(spreadIndex, side, lineIndex)) {
+            context.fillText(
+                word.text,
+                (word.centerX - word.width / 2 - region.minX) * PIXELS_PER_UNIT,
+                (word.centerZ - region.minZ) * PIXELS_PER_UNIT,
+                // Condenses the glyphs of a word the layout narrowed to fit its line.
+                word.width * PIXELS_PER_UNIT,
             );
-            context.fill();
         }
     }
 }
@@ -127,7 +160,7 @@ function drawWordBlocks(context: CanvasRenderingContext2D, region: PageRegion, s
 function drawPageNumber(context: CanvasRenderingContext2D, region: PageRegion, spreadIndex: number, side: PageSide): void {
     const pageNumber = spreadIndex * 2 + (side === "left" ? 1 : 2);
     const pageNumberX = side === "left" ? -TEXT_OUTER_X : TEXT_OUTER_X;
-    context.font = `${Math.round(PAGE_NUMBER_FONT_SIZE * PIXELS_PER_UNIT)}px Georgia, "Times New Roman", serif`;
+    context.font = `${Math.round(PAGE_NUMBER_FONT_SIZE * PIXELS_PER_UNIT)}px ${PAGE_FONT_FAMILY}`;
     context.textAlign = side === "left" ? "left" : "right";
     context.textBaseline = "middle";
     context.fillText(

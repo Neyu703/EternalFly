@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { SHEET_MAX_Z, SHEET_MIN_Z, SHEET_OUTER_X, assignPageTexture, pageTexture } from "./pageTextures";
+import { SHEET_MAX_Z, SHEET_MIN_Z, SHEET_OUTER_X, assignPageTexture, type PageTextures } from "./pageTextures";
 import type { ReadingChoreography } from "./ReadingChoreography";
 import type { PageSurface } from "./pageSurface";
 import { PageMatchedMaterial } from "./PageMatchedMaterial";
@@ -18,6 +18,10 @@ const EDGE_SAG = 0.3;
 const CORNER_LEAD = 0.22;
 // How sharply that edge bend concentrates toward the outer edge (1 = evenly along the sheet).
 const EDGE_BEND_FALLOFF = 1.4;
+// Above TURN_CEILING_Y (just over the resting pages) the sheet's height is scaled down, so that a
+// page standing upright doesn't reach out of the view.
+const TURN_CEILING_Y = 0.07;
+const TURN_HEIGHT_SCALE = 0.65;
 
 /** One strip of the sheet at a fixed depth z: its resting shape on the right page as a
  * chain of segments hinged at the spine. */
@@ -93,11 +97,16 @@ function layoutSheet(positions: THREE.BufferAttribute, rows: SheetRow[], progres
             const angle = swungAngle + edgeBend * ((segment + 1) / SEGMENT_COUNT) ** EDGE_BEND_FALLOFF;
             x += row.segmentLengths[segment] * Math.cos(angle);
             y += row.segmentLengths[segment] * Math.sin(angle);
-            positions.setXYZ(rowStart + segment + 1, x, y, row.z);
+            const shownY = y > TURN_CEILING_Y ? TURN_CEILING_Y + (y - TURN_CEILING_Y) * TURN_HEIGHT_SCALE : y;
+            positions.setXYZ(rowStart + segment + 1, x, shownY, row.z);
         });
     });
     positions.needsUpdate = true;
 }
+
+// Keeps the sheet in front of the pages' print (whose own offset is -2) while it lies flat
+// on them, so their text can't show through it.
+const SHEET_DEPTH_OFFSET = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
 
 /** The page being turned: a paper sheet hinged at the spine that curls from the right
  * page over to the left one, printed with the old right page on its front and the next
@@ -106,10 +115,12 @@ export function FlippingPage({
     surface,
     choreography,
     pageMaterial,
+    textures,
 }: {
     surface: PageSurface;
     choreography: ReadingChoreography;
     pageMaterial: THREE.MeshStandardMaterial;
+    textures: PageTextures;
 }) {
     const rows = useMemo(() => buildSheetRows(surface), [surface]);
     const geometries = useMemo(() => createSheetGeometries(), []);
@@ -134,8 +145,8 @@ export function FlippingPage({
         sheet.visible = flip !== null;
         if (!flip) return;
 
-        assignPageTexture(frontMesh.material as THREE.MeshStandardMaterial, pageTexture("paper", flip.fromSpread, "right"));
-        assignPageTexture(backMesh.material as THREE.MeshStandardMaterial, pageTexture("paper", flip.fromSpread + 1, "left"));
+        assignPageTexture(frontMesh.material as THREE.MeshStandardMaterial, textures.get("paper", flip.fromSpread, "right"));
+        assignPageTexture(backMesh.material as THREE.MeshStandardMaterial, textures.get("paper", flip.fromSpread + 1, "left"));
         const frontGeometry = frontMesh.geometry;
         layoutSheet(frontGeometry.getAttribute("position") as THREE.BufferAttribute, rows, choreography.flipProgress);
         frontGeometry.computeVertexNormals();
@@ -147,10 +158,10 @@ export function FlippingPage({
     return (
         <group ref={sheetRef} visible={false}>
             <mesh ref={frontRef} geometry={geometries.front}>
-                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.FrontSide} />
+                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.FrontSide} {...SHEET_DEPTH_OFFSET} />
             </mesh>
             <mesh ref={backRef} geometry={geometries.back}>
-                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.BackSide} />
+                <PageMatchedMaterial pageMaterial={pageMaterial} side={THREE.BackSide} {...SHEET_DEPTH_OFFSET} />
             </mesh>
         </group>
     );

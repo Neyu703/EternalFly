@@ -3,10 +3,10 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { ReadingChoreography } from "./reading/ReadingChoreography";
+import { FLY_SCALE } from "./reading/flySize";
 import { meshesOf } from "../utils/scene";
 
 export const FLY_MODEL_URL = `${import.meta.env.BASE_URL}models/shy-fly.glb`;
-const FLY_SCALE = 0.017;
 
 // Leg nodes (glTF node names with the loader's dots stripped), grouped into the two
 // alternating tripods of an insect gait: front and rear leg of one side plus the middle
@@ -27,8 +27,8 @@ const LEG_TUCK = 0.45;
 const WING_REST_FOLD = 1.1;
 const WING_FLAP_MEAN = 0.35;
 const WING_FLAP_AMPLITUDE = 0.75;
-const WALK_BOB = 0.0025;
-const BREATHING_BOB = 0.001;
+const WALK_BOB = 0.15 * FLY_SCALE;
+const BREATHING_BOB = 0.06 * FLY_SCALE;
 // Breathing rate of that resting bob (rad/s).
 const BREATHING_RATE = 2.4;
 
