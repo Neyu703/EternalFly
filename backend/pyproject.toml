@@ -4,7 +4,7 @@ version = "0.1.81"
 description = "Builds EternalFly's simulation data from the FlyWire connectome"
 requires-python = ">=3.13"
 dependencies = [
-    "pyarrow==26.0.1",
+    "pyarrow==27.0.0",
     "numpy==2.5.5",
     "scipy==1.18.1",
     "requests==2.34.2",
