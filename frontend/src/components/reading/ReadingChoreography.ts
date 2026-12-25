@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BookLayout, WORDS_PER_SPREAD } from "./readingLayout";
+import { BookLayout } from "./readingLayout";
 import { pageHeightAt, type PageSurface } from "./pageSurface";
 import { FLY_SCALE } from "./flySize";
 import { PREFERS_REDUCED_MOTION } from "../../utils/motion";
@@ -228,7 +228,7 @@ export class ReadingChoreography {
 
     /** The spread the reading cursor is on. */
     private cursorSpread(): number {
-        return Math.floor(this.readingCursor / WORDS_PER_SPREAD);
+        return this.book.positionOf(this.readingCursor).spreadIndex;
     }
 
     /** Words per second, which sets the pace of everything else: recent word advances over
@@ -237,7 +237,7 @@ export class ReadingChoreography {
     private trackReadingSpeed(): void {
         const wordsAdvanced = this.wordsRead - (this.lastWordsRead ?? this.wordsRead);
         this.lastWordsRead = this.wordsRead;
-        if (isLeap(wordsAdvanced)) {
+        if (isLeap(wordsAdvanced, this.book.wordsPerSpread)) {
             // Restart, new book or a leap (e.g. reconnecting mid-book): start measuring afresh.
             this.averageWordsPerChange = 0;
             this.averageSecondsPerChange = 0;
@@ -259,7 +259,7 @@ export class ReadingChoreography {
     private advanceReadingCursor(delta: number): void {
         const targetIndex = this.currentWordIndex();
         const gap = targetIndex - this.readingCursor;
-        if (isLeap(gap)) {
+        if (isLeap(gap, this.book.wordsPerSpread)) {
             this.readingCursor = targetIndex;
             return;
         }
@@ -317,7 +317,7 @@ export class ReadingChoreography {
     /** How long a page turn takes: unhurried while reading slowly, at speed a fixed share
      * of the time the spread takes to read. */
     private flipSeconds(): number {
-        const spreadSeconds = WORDS_PER_SPREAD / Math.max(this.pace, 1e-3);
+        const spreadSeconds = this.book.wordsPerSpread / Math.max(this.pace, 1e-3);
         return clamp(spreadSeconds * FLIP_SHARE_OF_SPREAD, MIN_FLIP_SECONDS, BASE_FLIP_SECONDS);
     }
 
@@ -534,6 +534,6 @@ function horizontalSpeedOf(velocity: THREE.Vector3): number {
 
 /** Whether a jump of wordDelta words in the reading is a leap rather than reading on: going
  * back (a restart or new book) or more than a spread ahead (e.g. reconnecting mid-book). */
-function isLeap(wordDelta: number): boolean {
-    return wordDelta < 0 || wordDelta > WORDS_PER_SPREAD;
+function isLeap(wordDelta: number, wordsPerSpread: number): boolean {
+    return wordDelta < 0 || wordDelta > wordsPerSpread;
 }

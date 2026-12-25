@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createCanvas2D } from "../../utils/scene";
 import {
+    FONT_SIZE,
     LINES_PER_PAGE,
     PAGE_OUTER_X,
     TEXT_OUTER_X,
@@ -24,7 +25,7 @@ export const SHEET_MIN_Z = -0.285;
 export const SHEET_MAX_Z = 0.285;
 
 const PAGE_NUMBER_Z = 0.262;
-const PAGE_NUMBER_FONT_SIZE = 0.02;
+const PAGE_NUMBER_FONT_SIZE = 0.014;
 const PAGE_FONT_FAMILY = 'Georgia, "Times New Roman", serif';
 // Room for glyphs that reach a little past their measured width.
 const INK_MARGIN_X = 0.004;
@@ -34,9 +35,9 @@ const INK_MARGIN_TOP_Z = 0.01;
 const INK_MARGIN_BOTTOM_Z = 0.02;
 // Keeps the words crisp on the pages' slanted view.
 const TEXTURE_ANISOTROPY = 8;
-const PIXELS_PER_UNIT = 1600;
+const PIXELS_PER_UNIT = 2000;
 const INK_COLOR = "#2b2018";
-const TEXTURE_CACHE_LIMIT = 16;
+const TEXTURE_CACHE_LIMIT = 12;
 // Text is measured at this size and scaled from there.
 const MEASURE_FONT_PX = 100;
 
@@ -139,7 +140,7 @@ function drawWords(
     spreadIndex: number,
     side: PageSide,
 ): void {
-    context.font = `${layout.fontSize * PIXELS_PER_UNIT}px ${PAGE_FONT_FAMILY}`;
+    context.font = `${FONT_SIZE * PIXELS_PER_UNIT}px ${PAGE_FONT_FAMILY}`;
     context.textAlign = "left";
     context.textBaseline = "middle";
     for (let lineIndex = 0; lineIndex < LINES_PER_PAGE; lineIndex += 1) {

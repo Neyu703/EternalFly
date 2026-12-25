@@ -1,21 +1,19 @@
 /** Where each word the fly reads sits on the open book, in the book model's own frame:
  * x runs across the spread (spine at 0, left page negative), z runs from a page's top
- * edge (far from the camera, negative) to its bottom edge, y is up. The book's words are
- * printed onto a sequence of two-page spreads, a fixed number to a line, so a word's place
- * follows from its index alone, and the fly visibly moves along lines, changes pages and
- * turns them as wordsRead grows. */
+ * edge (far from the camera, negative) to its bottom edge, y is up. The book is set like
+ * print: lines are broken where the next word no longer fits and justified, a fixed number
+ * to a page, so that each word has one place and the fly visibly moves along lines, changes
+ * pages and turns them as wordsRead grows. */
 
 import { clamp, lerp } from "../../utils/math.ts";
 
-export const WORDS_PER_LINE = 5;
-export const LINES_PER_PAGE = 12;
-export const WORDS_PER_PAGE = WORDS_PER_LINE * LINES_PER_PAGE;
-export const WORDS_PER_SPREAD = WORDS_PER_PAGE * 2;
+export const LINES_PER_PAGE = 30;
+export const LINES_PER_SPREAD = LINES_PER_PAGE * 2;
 
 export type PageSide = "left" | "right";
 
 /** Text block of one page, measured from the spine outward (|x|) and top to bottom (z). */
-export const TEXT_INNER_X = 0.03;
+export const TEXT_INNER_X = 0.028;
 export const TEXT_OUTER_X = 0.31;
 export const TEXT_TOP_Z = -0.235;
 export const TEXT_BOTTOM_Z = 0.235;
@@ -23,17 +21,15 @@ export const TEXT_WIDTH_X = TEXT_OUTER_X - TEXT_INNER_X;
 /** A page's outer edge (|x|): the page runs from the spine at 0 out to here. */
 export const PAGE_OUTER_X = 0.4;
 export const LINE_SPACING_Z = (TEXT_BOTTOM_Z - TEXT_TOP_Z) / LINES_PER_PAGE;
+/** Font size in page units. */
+export const FONT_SIZE = 0.0125;
 
-// One font size (page units) for a whole book: the largest at which most lines fit, within
-// these limits.
-const MIN_FONT_SIZE = 0.018;
-const MAX_FONT_SIZE = 0.026;
-const FITTING_LINE_SHARE = 0.9;
-const SAMPLED_LINE_COUNT = 200;
-// A line needing more condensing than this narrows only its widest words, so that one very
-// long word doesn't squeeze its neighbours out of sight.
-const MIN_EVEN_CONDENSING = 0.75;
-const LINE_CACHE_LIMIT = 128;
+// A line whose spaces would have to grow beyond this many times their normal width to fill
+// it stays ragged instead.
+const MAX_SPACE_STRETCH = 3;
+// Stands in until there is a book to take the figure from.
+const EMPTY_BOOK_WORDS_PER_SPREAD = 500;
+const LINE_CACHE_LIMIT = 256;
 
 /** One word's rectangle on the page surface. */
 export type WordBox = { centerX: number; centerZ: number; width: number };
@@ -47,21 +43,6 @@ export type MeasureText = (text: string) => number;
 /** A word's place in the spread sequence. */
 export type ReadingPosition = { spreadIndex: number; side: PageSide; lineIndex: number; wordIndex: number };
 
-/** Maps the count of words read so far onto the spread, page, line and word being read. */
-export function readingPositionOf(wordsRead: number): ReadingPosition {
-    const wordIndexInBook = Math.max(0, Math.floor(wordsRead));
-    const spreadIndex = Math.floor(wordIndexInBook / WORDS_PER_SPREAD);
-    const wordInSpread = wordIndexInBook % WORDS_PER_SPREAD;
-    const side: PageSide = wordInSpread < WORDS_PER_PAGE ? "left" : "right";
-    const wordInPage = wordInSpread % WORDS_PER_PAGE;
-    return {
-        spreadIndex,
-        side,
-        lineIndex: Math.floor(wordInPage / WORDS_PER_LINE),
-        wordIndex: wordInPage % WORDS_PER_LINE,
-    };
-}
-
 /** Left edge (lowest x) of a page's text block; text always flows toward +x. */
 export function textStartX(side: PageSide): number {
     return side === "left" ? -TEXT_OUTER_X : TEXT_INNER_X;
@@ -72,81 +53,97 @@ function lineCenterZ(lineIndex: number): number {
     return TEXT_TOP_Z + (lineIndex + 0.5) * LINE_SPACING_Z;
 }
 
-/** The width to cap words at so that widths, each limited to it, add up to available. */
-function widthCap(widths: number[], available: number): number {
-    const ascending = [...widths].sort((a, b) => a - b);
-    let remaining = available;
-    for (let index = 0; index < ascending.length; index += 1) {
-        const share = remaining / (ascending.length - index);
-        if (ascending[index] > share) return share;
-        remaining -= ascending[index];
-    }
-    return Infinity;
-}
-
-/** One book set on the pages: left-aligned lines of its real words with a normal space
- * between them, like print. A line too wide for the page is condensed to fit. */
+/** One book set on the pages: justified lines of its real words, like print. */
 export class BookLayout {
-    /** Font size in page units, the same on every page. */
-    readonly fontSize: number;
+    /** How many words a spread of this book holds on average. */
+    readonly wordsPerSpread: number;
     private readonly words: readonly string[];
-    private readonly measure: MeasureText;
+    private readonly widthOf: (word: string) => number;
     private readonly spaceWidth: number;
+    /** Index of each line's first word. */
+    private readonly lineStarts: number[];
     private readonly lines = new Map<number, PrintedWord[]>();
 
     constructor(words: readonly string[], measure: MeasureText) {
         this.words = words;
-        this.measure = measure;
-        this.spaceWidth = measure(" ");
-        this.fontSize = this.fittingFontSize();
+        // A book repeats its words, so each is measured once.
+        const widths = new Map<string, number>();
+        this.widthOf = (word) => {
+            let width = widths.get(word);
+            if (width === undefined) {
+                width = Math.min(measure(word) * FONT_SIZE, TEXT_WIDTH_X);
+                widths.set(word, width);
+            }
+            return width;
+        };
+        this.spaceWidth = measure(" ") * FONT_SIZE;
+        this.lineStarts = this.breakLines();
+        this.wordsPerSpread = words.length
+            ? (words.length / this.lineStarts.length) * LINES_PER_SPREAD
+            : EMPTY_BOOK_WORDS_PER_SPREAD;
     }
 
-    /** The font size at which most of a sample of lines fit the text width. */
-    private fittingFontSize(): number {
-        const lineCount = Math.ceil(this.words.length / WORDS_PER_LINE);
-        const step = Math.max(1, Math.floor(lineCount / SAMPLED_LINE_COUNT));
-        const widths: number[] = [];
-        for (let line = 0; line < lineCount; line += step) {
-            const texts = this.wordsOfLine(line);
-            widths.push(texts.reduce((sum, text) => sum + this.measure(text), this.spaceWidth * (texts.length - 1)));
+    private breakLines(): number[] {
+        const starts: number[] = [];
+        let used = Infinity;
+        this.words.forEach((word, index) => {
+            const width = this.widthOf(word);
+            if (used + this.spaceWidth + width > TEXT_WIDTH_X) {
+                starts.push(index);
+                used = width;
+            } else used += this.spaceWidth + width;
+        });
+        return starts;
+    }
+
+    /** The number (counted through the whole book) of the line holding a word. */
+    private lineNumberOf(wordIndex: number): number {
+        let low = 0;
+        let high = this.lineStarts.length - 1;
+        while (low < high) {
+            const middle = Math.ceil((low + high) / 2);
+            if (this.lineStarts[middle] <= wordIndex) low = middle;
+            else high = middle - 1;
         }
-        widths.sort((a, b) => a - b);
-        const typicalWidth = widths[Math.floor((widths.length - 1) * FITTING_LINE_SHARE)] ?? 0;
-        return clamp(TEXT_WIDTH_X / typicalWidth, MIN_FONT_SIZE, MAX_FONT_SIZE);
+        return low;
     }
 
-    private wordsOfLine(lineNumber: number): readonly string[] {
-        return this.words.slice(lineNumber * WORDS_PER_LINE, (lineNumber + 1) * WORDS_PER_LINE);
+    /** Maps the count of words read so far onto the spread, page, line and word being read;
+     * past the end of the book it stays on the last word. */
+    positionOf(wordsRead: number): ReadingPosition {
+        const index = clamp(Math.floor(wordsRead), 0, Math.max(0, this.words.length - 1));
+        const lineNumber = this.lineNumberOf(index);
+        const lineInSpread = lineNumber % LINES_PER_SPREAD;
+        return {
+            spreadIndex: Math.floor(lineNumber / LINES_PER_SPREAD),
+            side: lineInSpread < LINES_PER_PAGE ? "left" : "right",
+            lineIndex: lineInSpread % LINES_PER_PAGE,
+            wordIndex: index - (this.lineStarts[lineNumber] ?? 0),
+        };
     }
 
     /** The words printed on a page's lineIndex-th line; none past the end of the book. */
     lineWords(spreadIndex: number, side: PageSide, lineIndex: number): PrintedWord[] {
-        const lineNumber = spreadIndex * LINES_PER_PAGE * 2 + (side === "left" ? 0 : LINES_PER_PAGE) + lineIndex;
+        const lineNumber = spreadIndex * LINES_PER_SPREAD + (side === "left" ? 0 : LINES_PER_PAGE) + lineIndex;
         let line = this.lines.get(lineNumber);
         if (!line) {
-            line = this.setLine(this.wordsOfLine(lineNumber), side, lineCenterZ(lineIndex));
+            line = this.setLine(lineNumber, side, lineCenterZ(lineIndex));
             if (this.lines.size >= LINE_CACHE_LIMIT) this.lines.clear();
             this.lines.set(lineNumber, line);
         }
         return line;
     }
 
-    /** Places one line's words from the left edge of the text block. */
-    private setLine(texts: readonly string[], side: PageSide, centerZ: number): PrintedWord[] {
-        let widths = texts.map((text) => this.measure(text) * this.fontSize);
-        let spacing = this.spaceWidth * this.fontSize;
-        const spaces = spacing * (texts.length - 1);
+    /** Places one line's words across the text block. */
+    private setLine(lineNumber: number, side: PageSide, centerZ: number): PrintedWord[] {
+        const start = this.lineStarts[lineNumber];
+        if (start === undefined) return [];
+        const texts = this.words.slice(start, this.lineStarts[lineNumber + 1] ?? this.words.length);
+        const widths = texts.map(this.widthOf);
         const total = widths.reduce((sum, width) => sum + width, 0);
-        if (total + spaces > TEXT_WIDTH_X) {
-            const scale = TEXT_WIDTH_X / (total + spaces);
-            if (scale >= MIN_EVEN_CONDENSING) {
-                widths = widths.map((width) => width * scale);
-                spacing *= scale;
-            } else {
-                const cap = widthCap(widths, TEXT_WIDTH_X - spaces);
-                widths = widths.map((width) => Math.min(width, cap));
-            }
-        }
+        const justified = (TEXT_WIDTH_X - total) / (texts.length - 1);
+        const isLast = lineNumber === this.lineStarts.length - 1;
+        const spacing = !isLast && justified <= this.spaceWidth * MAX_SPACE_STRETCH ? justified : this.spaceWidth;
         let cursorX = textStartX(side);
         return texts.map((text, index) => {
             const width = widths[index];
@@ -164,7 +161,7 @@ export class BookLayout {
      * one to the next; at a line's last word it holds until the next line begins. Where
      * nothing is printed (no book yet), an empty box at the start of the line. */
     wordBoxAtIndex(wordIndex: number): WordBox {
-        const position = readingPositionOf(wordIndex);
+        const position = this.positionOf(wordIndex);
         const line = this.lineAt(position);
         const current = line[position.wordIndex];
         if (!current) return { centerX: textStartX(position.side), centerZ: lineCenterZ(position.lineIndex), width: 0 };
@@ -180,7 +177,7 @@ export class BookLayout {
 
     /** The line holding the word at wordIndex, as one box from its first to its last word. */
     lineBoxAtIndex(wordIndex: number): WordBox {
-        const position = readingPositionOf(wordIndex);
+        const position = this.positionOf(wordIndex);
         const line = this.lineAt(position);
         const last = line[line.length - 1];
         const startX = textStartX(position.side);
@@ -190,15 +187,14 @@ export class BookLayout {
 
     /** Word index of the last word on the line holding wordIndex. */
     lineEndIndex(wordIndex: number): number {
-        const wholeIndex = Math.floor(wordIndex);
-        const lineEnd = wholeIndex - readingPositionOf(wholeIndex).wordIndex + WORDS_PER_LINE - 1;
-        return Math.max(0, Math.min(lineEnd, this.words.length - 1));
+        const lineNumber = this.lineNumberOf(Math.min(Math.floor(wordIndex), this.words.length - 1));
+        return Math.max(0, (this.lineStarts[lineNumber + 1] ?? this.words.length) - 1);
     }
 
     /** How far (page units) the reading moves from the word at wordIndex to the next one
      * on its line; 0 on its last word. */
     wordPitchAt(wordIndex: number): number {
-        const position = readingPositionOf(wordIndex);
+        const position = this.positionOf(wordIndex);
         const line = this.lineAt(position);
         const current = line[position.wordIndex];
         const next = line[position.wordIndex + 1];

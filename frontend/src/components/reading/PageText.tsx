@@ -11,9 +11,9 @@ import { gridTriangleIndices } from "../../utils/scene";
 
 const OVERLAY_LIFT = 0.0015;
 const HIGHLIGHT_LIFT = 0.0008;
-const HIGHLIGHT_PADDING_X = 0.006;
+const HIGHLIGHT_PADDING_X = 0.003;
 const HIGHLIGHT_DEPTH = LINE_SPACING_Z * 0.72;
-const HIGHLIGHT_MAX_OPACITY = 0.5;
+const HIGHLIGHT_MAX_OPACITY = 0.8;
 const OVERLAY_COLUMNS = 24;
 const OVERLAY_ROWS = 10;
 
