@@ -1,0 +1,74 @@
+name: Tidy pull request texts
+
+# The cloud's GitHub access appends a footer to a pull request text on every save. This removes it again.
+# Edits made with GITHUB_TOKEN start no new run, so this cannot loop.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: tidy-${{ github.event.pull_request.number || 'all' }}
+
+jobs:
+  tidy:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout: nothing from the pull request is ever run, its text is only read through the API.
+      - name: Remove footer lines
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          cat > "$RUNNER_TEMP/tidy.mjs" <<'SCRIPT'
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER, GITHUB_TOKEN, NUMBER } = process.env;
+
+          // Whole lines only, so a text about the tool itself keeps its content.
+          const FOOTER =
+            /^\s*(?:<!-- claude-projects-attribution:.*-->|_Requested by .*project thread\].*|[\W_]*Generated (?:by|with) \[Claude Code\]\(https:\/\/claude\.(?:ai|com)\/[^)]*\)_?|https:\/\/claude\.ai\/code\/\S+|Co-Authored-By:\s*Claude.*<noreply@anthropic\.com>|Claude-Session:.*)\s*$/i;
+
+          const tidy = (text) => {
+            const kept = [];
+            let removed = false;
+            for (const line of text.replaceAll('\r\n', '\n').split('\n')) {
+              if (!FOOTER.test(line)) {
+                kept.push(line);
+                continue;
+              }
+              removed = true;
+              // The rule above the footer goes with it.
+              const last = kept.findLastIndex((entry) => entry.trim());
+              if (/Generated/i.test(line) && last >= 0 && kept[last].trim() === '---') kept.length = last;
+            }
+            if (!removed) return text;
+            return kept.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+          };
+
+          const api = async (path, init = {}) => {
+            const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`, {
+              ...init,
+              headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
+            });
+            if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+            return response.json();
+          };
+
+          const pulls = NUMBER ? [await api(`pulls/${NUMBER}`)] : [];
+          for (let page = 1, count = 100; !NUMBER && count === 100; page += 1) {
+            const batch = await api(`pulls?state=all&per_page=100&page=${page}`);
+            count = batch.length;
+            pulls.push(...batch.filter((pull) => pull.user?.login === GITHUB_REPOSITORY_OWNER));
+          }
+          for (const { number, body } of pulls) {
+            const clean = tidy(body ?? '');
+            if (clean === (body ?? '')) continue;
+            await api(`pulls/${number}`, { method: 'PATCH', body: JSON.stringify({ body: clean }) });
+            console.log(`tidied #${number}`);
+          }
+          SCRIPT
+          node "$RUNNER_TEMP/tidy.mjs"
