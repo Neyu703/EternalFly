@@ -1,4 +1,5 @@
 /** Runs the reading session off the main thread. */
+import type { TickData } from "../types.ts";
 import { downloadBundle, parseBundle } from "./bundle.ts";
 import { BookMemory } from "./memory.ts";
 import { bookKeyOf, loadMemory, saveMemory } from "./memoryStore.ts";
@@ -17,6 +18,8 @@ let bookKey = "";
 let bookLoading = Promise.resolve();
 let autoplayMode: AutoplayMode = "off";
 let wasBookFinished = false;
+// While paused the session hands out the same tick again, which the page already has.
+let sentTick: TickData | null = null;
 // Settings and a book sent while the connectome is still downloading.
 const pendingRequests: WorkerRequest[] = [];
 
@@ -27,7 +30,10 @@ function send(response: WorkerResponse): void {
 function runTick(activeSession: ReadingSession, intervalMs: number): void {
   const startedAt = performance.now();
   const tick = activeSession.tick();
-  send({ type: "tick", tick });
+  if (tick !== sentTick) {
+    sentTick = tick;
+    send({ type: "tick", tick });
+  }
   // Acts once per finish, or as soon as autoplay is switched on for a finished book.
   if (tick.bookFinished && !wasBookFinished && autoplayMode !== "off") {
     wasBookFinished = true;

@@ -1,6 +1,6 @@
 [project]
 name = "eternalfly"
-version = "0.1.76"
+version = "0.1.77"
 description = "Builds EternalFly's simulation data from the FlyWire connectome"
 requires-python = ">=3.13"
 dependencies = [
