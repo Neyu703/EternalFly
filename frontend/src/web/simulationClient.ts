@@ -5,6 +5,8 @@ type Listener = (response: WorkerResponse) => void;
 
 const listeners = new Set<Listener>();
 let worker: Worker | null = null;
+// The book in use, for handing it to a restarted worker.
+let lastBookRequest: WorkerRequest | null = null;
 
 function startWorker(): Worker {
   const started = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
@@ -17,8 +19,16 @@ function startWorker(): Worker {
 }
 
 export function sendToSimulation(request: WorkerRequest): void {
+  if (request.type === "load_tokens") lastBookRequest = request;
   worker ??= startWorker();
   worker.postMessage(request);
+}
+
+/** Replaces a failed worker with a new one, which reads the same book again. */
+export function restartSimulation(): void {
+  worker?.terminate();
+  worker = startWorker();
+  if (lastBookRequest) worker.postMessage(lastBookRequest);
 }
 
 /** Calls listener for every response; returns the function that stops that. */

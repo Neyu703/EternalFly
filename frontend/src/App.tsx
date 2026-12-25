@@ -2,13 +2,18 @@ import { useState } from "react";
 import { AppHeader, type ConnectionStatus } from "./components/AppHeader";
 import { FlyBookScene } from "./components/FlyBookScene";
 import { BrainScene } from "./components/BrainScene";
+import { SceneBoundary } from "./components/SceneBoundary";
+import { SimulationCrashNotice, SimulationStatus } from "./components/SimulationStatus";
+import { BOOK_MODEL_URL } from "./components/Book";
+import { FLY_MODEL_URL } from "./components/Fly";
+import { OUTLINE_MODEL_URL, REGIONS_MODEL_URL } from "./components/BrainGlow";
 import { ReadingStatus } from "./components/ReadingStatus";
 import { NeuralActivityChart } from "./components/NeuralActivityChart";
 import { LibraryBookList } from "./components/LibraryBookList";
 import { HudPanel } from "./components/HudPanel";
 import { Swatch } from "./components/Swatch";
 import { BookOverviewPanel } from "./components/BookOverviewPanel";
-import { useSimulation, type DownloadProgress } from "./hooks/useSimulation";
+import { useSimulation } from "./hooks/useSimulation";
 import { useBookHistory } from "./hooks/useBookHistory";
 import { useKeyDown } from "./hooks/useKeyDown";
 import { arousalOf } from "./utils/emotions";
@@ -20,20 +25,15 @@ import "./mobile.css";
 
 // Phones, upright or sideways: they get one view at a time (see mobile.css).
 const COMPACT_QUERY = "(max-width: 599px), (max-height: 480px) and (pointer: coarse)";
+// What each 3D view loads, for retrying after a failed download.
+const READER_MODEL_URLS = [BOOK_MODEL_URL, FLY_MODEL_URL];
+const BRAIN_MODEL_URLS = [OUTLINE_MODEL_URL, REGIONS_MODEL_URL];
 
 /** Header status: loading until the first tick, disconnected once the simulation failed. */
 function connectionStatusOf(hasFailed: boolean, isPaused: boolean, hasReceivedTick: boolean): ConnectionStatus {
   if (hasFailed) return "disconnected";
   if (!hasReceivedTick) return "connecting";
   return isPaused ? "paused" : "live";
-}
-
-/** How much of the connectome has arrived, as shown while loading it. */
-function downloadHint(progress: DownloadProgress | null): string {
-  if (!progress) return "Starting…";
-  const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(0)} MB`;
-  const total = progress.totalBytes > 0 ? ` of ${megabytes(progress.totalBytes)}` : "";
-  return `Downloading the fly's connectome: ${megabytes(progress.loadedBytes)}${total}`;
 }
 
 /** Whether a key press belongs to a focused control rather than to the page: Space on a
@@ -50,7 +50,7 @@ function isFromControl(event: KeyboardEvent): boolean {
  * (rather than PlaybackControls) so both the play/pause button and the brain stage's
  * sparklines - which freeze while paused - agree on it. */
 function App() {
-  const { tick, progress, errorMessage, sendControlMessage } = useSimulation();
+  const { tick, progress, errorMessage, sendControlMessage, retry } = useSimulation();
   const hasFailed = errorMessage !== "";
   const isCompact = useMediaQuery(COMPACT_QUERY);
   const isTouch = useMediaQuery("(pointer: coarse)");
@@ -68,8 +68,14 @@ function App() {
     sendControlMessage({ type: "set_paused", paused: nextIsPaused });
   }
 
+  /** Starts a new simulation after a failed one; it starts unpaused. */
+  function restart() {
+    setIsPaused(false);
+    retry();
+  }
+
   // Space toggles pause anywhere on the page, like in a media player.
-  useKeyDown(" ", tick !== null, (event) => {
+  useKeyDown(" ", tick !== null && !hasFailed, (event) => {
     if (event.repeat || isFromControl(event)) return;
     event.preventDefault();
     togglePaused();
@@ -88,12 +94,14 @@ function App() {
         <section className="stage-panel stage-panel--reader" aria-label="Reader">
           <StageCaption title="Reader" subtitle="Drosophila melanogaster" hint={isTouch ? "Drag to rotate · Pinch to zoom" : "Drag to rotate · Scroll to zoom"} />
           <div className="stage-canvas">
-            <FlyBookScene
-              wordsRead={tick?.wordsRead ?? 0}
-              isPaused={isSimulationFrozen}
-              arousal={tick ? arousalOf(tick.regionActivity) : 0}
-              isShown={!isCompact || view === "reader"}
-            />
+            <SceneBoundary modelUrls={READER_MODEL_URLS}>
+              <FlyBookScene
+                wordsRead={tick?.wordsRead ?? 0}
+                isPaused={isSimulationFrozen}
+                arousal={tick ? arousalOf(tick.regionActivity) : 0}
+                isShown={!isCompact || view === "reader"}
+              />
+            </SceneBoundary>
           </div>
           {tick?.wantsNewBook && (
             <aside className="overlay-panel bored-notice" role="status">
@@ -115,11 +123,13 @@ function App() {
             hint={isTouch ? "Tap a region for details · Drag to rotate" : "Click a region for details · Drag to rotate"}
           />
           <div className="stage-canvas">
-            <BrainScene
-              activity={tick?.neuropilActivity}
-              isPaused={isSimulationFrozen}
-              isShown={!isCompact || view === "brain"}
-            />
+            <SceneBoundary modelUrls={BRAIN_MODEL_URLS}>
+              <BrainScene
+                activity={tick?.neuropilActivity}
+                isPaused={isSimulationFrozen}
+                isShown={!isCompact || view === "brain"}
+              />
+            </SceneBoundary>
           </div>
           <div className="stage-footer">{tick && <NeuralActivityChart tick={tick} isPaused={isPaused} />}</div>
         </section>
@@ -129,13 +139,7 @@ function App() {
         {tick ? (
           <HudPanel tick={tick} isPaused={isPaused} onTogglePaused={togglePaused} sendControlMessage={sendControlMessage} />
         ) : (
-          <div className="hud-connecting" role="status">
-            {!hasFailed && <span className="spinner" aria-hidden="true" />}
-            <div>
-              <p className="hud-connecting-title">{hasFailed ? "Couldn't start the simulation" : "Loading the simulation…"}</p>
-              <p className="hud-connecting-hint">{hasFailed ? errorMessage : downloadHint(progress)}</p>
-            </div>
-          </div>
+          <SimulationStatus errorMessage={errorMessage} progress={progress} onRetry={restart} />
         )}
       </section>
 
@@ -160,6 +164,8 @@ function App() {
           <ViewTabs view={view} onSelect={setView} />
         </>
       )}
+
+      {isShowingStaleTick && <SimulationCrashNotice message={errorMessage} onRestart={restart} />}
 
       {finishedBookHistory && (
         <BookOverviewPanel history={finishedBookHistory} onDismiss={dismissFinishedBookHistory} />
