@@ -32,7 +32,7 @@ not an understanding of the plot.
 
 ## Setup
 
-Requirements: Python 3.13 (only to build the data), Node.js 24, Rust for the desktop app.
+Requirements: Python 3.13 (only to build the data), Node.js 24, pnpm, Rust for the desktop app.
 
 ```bash
 make install
@@ -53,7 +53,7 @@ takes a Calibre library.
 ## Testing
 
 ```bash
-cd frontend && npm test
+cd frontend && pnpm test
 cd backend && .venv\Scripts\pytest.exe
 ```
 

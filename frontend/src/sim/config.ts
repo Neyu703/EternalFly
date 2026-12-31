@@ -5,7 +5,7 @@
  * peak while it reads the most strongly charged text. */
 export type PoolCalibration = { restingRate: number; peakRate: number };
 
-/** Re-run `npm run calibrate` after rebuilding the data or changing the input weights. */
+/** Re-run `pnpm calibrate` after rebuilding the data or changing the input weights. */
 const CALIBRATIONS: Record<"reward" | "aversion" | "arousal", PoolCalibration> = {
   reward: { restingRate: 0.0458, peakRate: 0.3269 },
   aversion: { restingRate: 0.0534, peakRate: 0.2853 },

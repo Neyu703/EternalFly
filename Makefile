@@ -8,14 +8,14 @@ SHELL := cmd.exe
 
 # Desktop app
 dev:
-	cd frontend && npm run tauri dev
+	cd frontend && pnpm tauri dev
 
 # Browser version
 web:
-	cd frontend && npm run dev
+	cd frontend && pnpm dev
 
 build:
-	cd frontend && npm run tauri build
+	cd frontend && pnpm tauri build
 
 # Downloads the FlyWire files and builds frontend\public\data\connectome.bin
 data:
@@ -25,4 +25,4 @@ data:
 
 install:
 	cd backend && python -m venv .venv && .venv\Scripts\pip.exe install -e ".[dev]"
-	cd frontend && npm install
+	cd frontend && pnpm install

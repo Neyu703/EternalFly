@@ -2,7 +2,7 @@
  * real connectome (frontend/public/data/connectome.bin), prints them as the CALIBRATIONS
  * block of src/sim/config.ts and checks what the calibrated emotions show for neutral,
  * positive, negative and mixed passages. Re-run whenever the data, lexicon or input weights
- * change: `npm run calibrate`, optionally with a valence weight as argument. */
+ * change: `pnpm calibrate`, optionally with a valence weight as argument. */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { parseBundle, type Connectome } from "../src/sim/bundle.ts";

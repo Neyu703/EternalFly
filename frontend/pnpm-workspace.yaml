@@ -1,0 +1,2 @@
+# Only versions that have been public for 14 days (in minutes); malware is usually found sooner.
+minimumReleaseAge: 20160
