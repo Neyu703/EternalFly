@@ -2,7 +2,7 @@
 import type { TickData } from "../types.ts";
 import { downloadBundle, parseBundle } from "./bundle.ts";
 import { BookMemory } from "./memory.ts";
-import { bookKeyOf, loadMemory, saveMemory } from "./memoryStore.ts";
+import { bookKeyOf, loadLastBook, loadMemory, saveLastBook, saveMemory } from "./memoryStore.ts";
 import type { AutoplayMode, WorkerRequest, WorkerResponse } from "./protocol.ts";
 import { ReadingSession } from "./session.ts";
 import { parseLexicon, splitWords, tokenizeText, tokensOf } from "./text.ts";
@@ -57,6 +57,7 @@ async function openBook(activeSession: ReadingSession, text: string): Promise<vo
   activeSession.loadTokens(tokens, memory);
   bookKey = key;
   send({ type: "book", text });
+  await saveLastBook(text);
 }
 
 async function start(bundleUrl: string): Promise<void> {
@@ -64,7 +65,8 @@ async function start(bundleUrl: string): Promise<void> {
     send({ type: "progress", loadedBytes, totalBytes }),
   );
   const connectome = parseBundle(buffer);
-  const words = splitWords(bookText);
+  const restored = splitWords((await loadLastBook()) ?? "");
+  const words = restored.length > 0 ? restored : splitWords(bookText);
   const tokens = tokensOf(words);
   bookKey = bookKeyOf(tokens);
   session = new ReadingSession({
