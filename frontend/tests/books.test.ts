@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import { libraryBooksOf } from "../src/books/library.ts";
+import { filterBooks, libraryBooksOf } from "../src/books/library.ts";
 import { plainTextStory, storyStartIndex } from "../src/books/storyStart.ts";
 import { openZip } from "../src/books/zip.ts";
 
@@ -101,4 +101,15 @@ test("a Calibre library lists each book once, as its EPUB, with its author", () 
     { filePath: "Loose/story.TXT", title: "story.TXT" },
     { filePath: "Lib/Jane Doe/Zebra (2)/zebra.txt", title: "Zebra", author: "Jane Doe" },
   ]);
+});
+
+test("the search matches every word in title or author, whatever the case", () => {
+  const books = [
+    { filePath: "a", title: "Moby Dick", author: "Herman Melville" },
+    { filePath: "b", title: "Walden.txt" },
+  ];
+  assert.deepEqual(filterBooks(books, ""), books);
+  assert.deepEqual(filterBooks(books, "  MELVILLE moby "), [books[0]]);
+  assert.deepEqual(filterBooks(books, "walden"), [books[1]]);
+  assert.deepEqual(filterBooks(books, "moby walden"), []);
 });

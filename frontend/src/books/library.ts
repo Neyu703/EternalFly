@@ -32,3 +32,12 @@ export function libraryBooksOf(paths: string[]): LibraryBook[] {
   }
   return [...books.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
+
+/** The books whose title or author contain every word of query, whatever the case. */
+export function filterBooks(books: LibraryBook[], query: string): LibraryBook[] {
+  const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return books.filter(({ title, author = "" }) => {
+    const haystack = `${title} ${author}`.toLocaleLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
+}
