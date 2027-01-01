@@ -64,6 +64,15 @@ export async function loadLastBook(): Promise<string | null> {
   }
 }
 
+/** Drops the stored book, so the next visit starts with the default one. */
+export async function forgetLastBook(): Promise<void> {
+  try {
+    await run("readwrite", (store) => store.delete(LAST_BOOK_KEY));
+  } catch (error) {
+    console.warn("Couldn't forget the book", error);
+  }
+}
+
 /** Best effort, like saveMemory: without storage the next visit starts with the default book. */
 export async function saveLastBook(text: string): Promise<void> {
   try {

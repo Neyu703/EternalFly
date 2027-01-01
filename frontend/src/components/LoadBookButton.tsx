@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useKeyDown } from "../hooks/useKeyDown";
 import { loadPickedBook, pickBookFile, pickLibraryFolder } from "../web/webBooks";
 import { LibraryBookList } from "./LibraryBookList";
-import { CloseIcon, FileIcon, FolderIcon } from "./icons";
+import { BookIcon, CloseIcon, FileIcon, FolderIcon } from "./icons";
 import "./LoadBookButton.css";
 
 /** What the buttons are doing: nothing, loading a picked file, showing why it failed, or
@@ -15,11 +15,11 @@ type PickerState =
 
 const CLOSED: PickerState = { kind: "closed" };
 
-/** Two header buttons — one picking a single .txt/.epub, the other a folder (a Calibre
+/** While another book is loaded, a button back to the built-in one. Then two header buttons — one picking a single .txt/.epub, the other a folder (a Calibre
  * library or any folder of books) whose books are then listed in a popover — either way
  * restarting the reading position but keeping the simulated brain's ongoing state. Errors
  * surface in the same popover; it closes via its close button or Escape. */
-export function LoadBookButton() {
+export function LoadBookButton({ onLoadDefault }: { onLoadDefault?: () => void }) {
   const [pickerState, setPickerState] = useState<PickerState>(CLOSED);
   const isPopoverOpen = pickerState.kind === "error" || pickerState.kind === "folder";
   const closePopover = () => setPickerState(CLOSED);
@@ -47,6 +47,12 @@ export function LoadBookButton() {
 
   return (
     <div className="load-book">
+      {onLoadDefault && (
+        <button className="button" aria-label="Back to Moby-Dick" title="Back to Moby-Dick" onClick={onLoadDefault} disabled={isLoading}>
+          <BookIcon />
+          <span className="load-book-label">Moby-Dick</span>
+        </button>
+      )}
       <button className="button" aria-label="Load file" onClick={handlePickFile} disabled={isLoading} aria-busy={isLoading}>
         {isLoading ? <span className="spinner spinner--small" aria-hidden="true" /> : <FileIcon />}
         <span className="load-book-label">{isLoading ? "Loading…" : "Load file"}</span>

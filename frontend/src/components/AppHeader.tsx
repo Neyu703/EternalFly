@@ -14,7 +14,7 @@ const STATUS_LABELS: Record<ConnectionStatus, string> = {
 
 /** Top bar: brand, the simulation's connection status (dot + label, never color alone),
  * and the book-loading actions. */
-export function AppHeader({ connectionStatus }: { connectionStatus: ConnectionStatus }) {
+export function AppHeader({ connectionStatus, onLoadDefault }: { connectionStatus: ConnectionStatus; onLoadDefault?: () => void }) {
     return (
         <header className="app-header">
             <div className="app-brand">
@@ -26,7 +26,7 @@ export function AppHeader({ connectionStatus }: { connectionStatus: ConnectionSt
                 <span className="swatch status-pill-dot" aria-hidden="true" />
                 {STATUS_LABELS[connectionStatus]}
             </span>
-            <LoadBookButton />
+            <LoadBookButton onLoadDefault={onLoadDefault} />
         </header>
     );
 }
