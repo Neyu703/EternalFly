@@ -1,3 +1,8 @@
+/* Keeps its height while the list below it scrolls. */
+.book-search {
+  flex-shrink: 0;
+}
+
 .book-list {
   display: flex;
   flex-direction: column;
