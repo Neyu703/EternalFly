@@ -1,20 +1,14 @@
 import { useEffect, useState } from "react";
 import type { AutoplayMode, ControlMessage } from "../sim/protocol";
 import { formatInteger } from "../utils/format";
+import { isValidWordsPerMinute, loadSettings, saveSetting } from "../utils/settings";
 import { PauseIcon, PlayIcon } from "./icons";
 import "./PlaybackControls.css";
 
 const WPM_PRESETS = [60, 150, 300, 600, 1200, 3000, 10000] as const;
 const CUSTOM_WPM_OPTION = "custom";
-const DEFAULT_WORDS_PER_MINUTE = 150;
-const DEFAULT_AUTOPLAY_MODE: AutoplayMode = "restart";
 // What each end-of-book mode is called, in the order the selector lists them.
 const AUTOPLAY_MODE_LABELS: Record<AutoplayMode, string> = { restart: "Start over", shuffle: "Random book", off: "Stop" };
-
-/** Whether value is a usable reading speed: a finite number of words above zero. */
-function isValidWordsPerMinute(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
 
 /** What PlaybackControls needs from the app: the lifted pause state and the control channel. */
 export type PlaybackControlsProps = {
@@ -29,23 +23,25 @@ export type PlaybackControlsProps = {
  * control channel. isPaused/onTogglePaused are lifted to the app root so other components
  * (e.g. the brain stage's sparklines) can also react to the paused state. */
 export function PlaybackControls({ isPaused, onTogglePaused, sendControlMessage }: PlaybackControlsProps) {
-  const [wordsPerMinute, setWordsPerMinute] = useState(DEFAULT_WORDS_PER_MINUTE);
-  const [isCustomWpm, setIsCustomWpm] = useState(false);
+  const [storedSettings] = useState(loadSettings);
+  const [wordsPerMinute, setWordsPerMinute] = useState(storedSettings.wordsPerMinute);
+  const [isCustomWpm, setIsCustomWpm] = useState(() => !WPM_PRESETS.some((preset) => preset === storedSettings.wordsPerMinute));
   // The custom field's raw text, so it can be cleared or hold an invalid entry while typing.
-  const [customWpmText, setCustomWpmText] = useState(String(DEFAULT_WORDS_PER_MINUTE));
+  const [customWpmText, setCustomWpmText] = useState(String(storedSettings.wordsPerMinute));
   const isCustomWpmValid = isValidWordsPerMinute(Number(customWpmText));
-  const [autoplayMode, setAutoplayMode] = useState<AutoplayMode>(DEFAULT_AUTOPLAY_MODE);
+  const [autoplayMode, setAutoplayMode] = useState<AutoplayMode>(storedSettings.autoplayMode);
 
   useEffect(() => {
-    // On mount (sendControlMessage is stable): tells a freshly opened connection the
-    // defaults shown here, so the backend reads at the pace the selector says. Later
-    // changes are sent by the change handlers below.
-    sendControlMessage({ type: "set_words_per_minute", value: DEFAULT_WORDS_PER_MINUTE });
-    sendControlMessage({ type: "set_autoplay_mode", mode: DEFAULT_AUTOPLAY_MODE });
-  }, [sendControlMessage]);
+    // On mount (both dependencies are stable): tells the simulation the settings shown
+    // here, so it reads at the pace the selector says. Later changes are sent by the
+    // change handlers below.
+    sendControlMessage({ type: "set_words_per_minute", value: storedSettings.wordsPerMinute });
+    sendControlMessage({ type: "set_autoplay_mode", mode: storedSettings.autoplayMode });
+  }, [sendControlMessage, storedSettings]);
 
   function sendWordsPerMinute(nextWordsPerMinute: number) {
     setWordsPerMinute(nextWordsPerMinute);
+    saveSetting("wordsPerMinute", nextWordsPerMinute);
     sendControlMessage({ type: "set_words_per_minute", value: nextWordsPerMinute });
   }
 
@@ -68,6 +64,7 @@ export function PlaybackControls({ isPaused, onTogglePaused, sendControlMessage 
   function handleAutoplayModeChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const nextAutoplayMode = event.target.value as AutoplayMode;
     setAutoplayMode(nextAutoplayMode);
+    saveSetting("autoplayMode", nextAutoplayMode);
     sendControlMessage({ type: "set_autoplay_mode", mode: nextAutoplayMode });
   }
 

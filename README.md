@@ -48,7 +48,8 @@ make build  # desktop installer
 ```
 
 Books (`.epub`/`.txt`) are picked in the app and never leave the device. "Load folder" also
-takes a Calibre library.
+takes a Calibre library, searchable by title and author. The book read last and the playback
+settings come back after a reload.
 
 ## Testing
 
