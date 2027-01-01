@@ -249,3 +249,15 @@
     display: none;
   }
 }
+
+/* Smallest phones: with three header buttons the fly mark stands for the name. */
+@media (max-width: 359px) {
+  .app--compact .app-brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

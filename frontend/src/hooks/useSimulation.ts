@@ -10,11 +10,12 @@ export type DownloadProgress = { loadedBytes: number; totalBytes: number };
 const NO_WORDS: readonly string[] = [];
 
 /** Runs the simulation worker and returns its latest tick (null until the connectome is loaded),
- * the words of the book that tick is about, the download progress, the error that stopped it, a
+ * the words of the book that tick is about and whether it is the built-in one, the download progress, the error that stopped it, a
  * function for sending playback controls and one that starts over after a failure. */
 export function useSimulation(): {
   tick: TickData | null;
   words: readonly string[];
+  isDefaultBook: boolean;
   progress: DownloadProgress | null;
   errorMessage: string;
   sendControlMessage: (message: ControlMessage) => void;
@@ -22,18 +23,22 @@ export function useSimulation(): {
 } {
   const [tick, setTick] = useState<TickData | null>(null);
   const [words, setWords] = useState(NO_WORDS);
+  const [isDefaultBook, setIsDefaultBook] = useState(true);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     // A book is taken over together with its first tick, so both always fit each other.
-    let pendingText: string | null = null;
+    let pendingBook: { text: string; isDefault: boolean } | null = null;
     return listenToSimulation((response) => {
       if (response.type === "tick") {
-        if (pendingText !== null) setWords(pendingText.split("\n"));
-        pendingText = null;
+        if (pendingBook) {
+          setWords(pendingBook.text.split("\n"));
+          setIsDefaultBook(pendingBook.isDefault);
+        }
+        pendingBook = null;
         setTick(response.tick);
-      } else if (response.type === "book") pendingText = response.text;
+      } else if (response.type === "book") pendingBook = response;
       else if (response.type === "progress") setProgress(response);
       else if (response.type === "shuffle_requested") void loadRandomBook();
       else setErrorMessage(response.message);
@@ -46,9 +51,10 @@ export function useSimulation(): {
     restartSimulation();
     setTick(null);
     setWords(NO_WORDS);
+    setIsDefaultBook(true);
     setProgress(null);
     setErrorMessage("");
   }, []);
 
-  return { tick, words, progress, errorMessage, sendControlMessage, retry };
+  return { tick, words, isDefaultBook, progress, errorMessage, sendControlMessage, retry };
 }

@@ -50,7 +50,7 @@ function isFromControl(event: KeyboardEvent): boolean {
  * (rather than PlaybackControls) so both the play/pause button and the brain stage's
  * sparklines - which freeze while paused - agree on it. */
 function App() {
-  const { tick, words, progress, errorMessage, sendControlMessage, retry } = useSimulation();
+  const { tick, words, isDefaultBook, progress, errorMessage, sendControlMessage, retry } = useSimulation();
   const hasFailed = errorMessage !== "";
   const isCompact = useMediaQuery(COMPACT_QUERY);
   const isTouch = useMediaQuery("(pointer: coarse)");
@@ -88,7 +88,10 @@ function App() {
         .join(" ")}
       data-view={view}
     >
-      <AppHeader connectionStatus={connectionStatusOf(hasFailed, isPaused, tick !== null)} />
+      <AppHeader
+        connectionStatus={connectionStatusOf(hasFailed, isPaused, tick !== null)}
+        onLoadDefault={isDefaultBook || hasFailed ? undefined : () => sendControlMessage({ type: "load_default" })}
+      />
 
       <main className="stage">
         <section className="stage-panel stage-panel--reader" aria-label="Reader">

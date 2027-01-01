@@ -9,7 +9,9 @@ export type ControlMessage =
   | { type: "set_paused"; paused: boolean }
   | { type: "set_words_per_minute"; value: number }
   | { type: "set_autoplay_mode"; mode: AutoplayMode }
-  | { type: "forget_memory" };
+  | { type: "forget_memory" }
+  // Back to the built-in book.
+  | { type: "load_default" };
 
 export type WorkerRequest =
   | { type: "init"; bundleUrl: string }
@@ -22,6 +24,6 @@ export type WorkerResponse =
   | { type: "progress"; loadedBytes: number; totalBytes: number }
   | { type: "tick"; tick: TickData }
   // The words of the book being read, one per line; sent before its first tick.
-  | { type: "book"; text: string }
+  | { type: "book"; text: string; isDefault: boolean }
   | { type: "shuffle_requested" }
   | { type: "error"; message: string };
