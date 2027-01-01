@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Page not found · EternalFly</title>
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f8fa;
+        --label: #10161d;
+        --label-secondary: #4a5663;
+        --accent: #1f5fbf;
+        --accent-hover: #19509f;
+        --accent-active: #133f7f;
+        --on-accent: #ffffff;
+        --font-display:
+          Bahnschrift, "DIN Alternate", "Franklin Gothic Medium",
+          "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
+        --font-body:
+          system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI",
+          Roboto, sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1319;
+          --label: #e6ebf1;
+          --label-secondary: #9fadbc;
+          --accent: #8ab4ff;
+          --accent-hover: #a8c7ff;
+          --accent-active: #c2d8ff;
+          --on-accent: #0e1319;
+        }
+      }
+
+      @media (prefers-contrast: more) {
+        :root {
+          --label-secondary: var(--label);
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--label);
+        font-family: var(--font-body);
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+      }
+
+      main {
+        box-sizing: border-box;
+        max-width: 68.75rem;
+        margin: 0 auto;
+        padding-top: max(3rem, env(safe-area-inset-top));
+        padding-right: max(1.25rem, env(safe-area-inset-right));
+        padding-bottom: max(3rem, env(safe-area-inset-bottom));
+        padding-left: max(1.25rem, env(safe-area-inset-left));
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(2.5rem, 2rem + 3vw, 4rem);
+        line-height: 1.05;
+      }
+
+      p {
+        max-width: 48ch;
+        margin: 1rem 0 1.5rem;
+        color: var(--label-secondary);
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        border-radius: 0.5rem;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 120ms ease-out;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        a:hover {
+          background: var(--accent-hover);
+        }
+      }
+
+      a:active {
+        background: var(--accent-active);
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        a {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>No page at this address</h1>
+      <p>
+        The link is mistyped or the page has moved.
+      </p>
+      <a href="/EternalFly/">Open EternalFly</a>
+    </main>
+  </body>
+</html>
